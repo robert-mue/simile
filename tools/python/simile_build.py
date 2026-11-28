@@ -168,10 +168,17 @@ class Model:
             for k, v in labelled:
                 if v['parent'] == scope:
                     return k
-        # out of a submodel inside this one (written [x] or {x} in the equation)
-        for k, v in labelled:
-            if v['parent'] and (here is None or here in self._ancestors(v['parent'])[1:]):
-                return k
+        # out of a submodel inside this one (written [x] or {x} in the equation);
+        # two such (the same name in two submodels) is ambiguous: an error, not
+        # the first found (it once wired a male class's array to the females',
+        # 16 values into an array of 11, which the engine does not check)
+        inner = [k for k, v in labelled
+                 if v['parent'] and (here is None or here in self._ancestors(v['parent'])[1:])]
+        if len(inner) > 1:
+            raise ValueError('"%s" is in more than one submodel (%s): give them different names'
+                             % (name, ', '.join(self.subs[self.nodes[k]['parent']]['label'] for k in inner)))
+        if inner:
+            return inner[0]
         # across an association: x_role, from a submodel taking part
         for role, a in roles.items():
             if name.endswith('_' + role):

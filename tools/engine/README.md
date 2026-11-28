@@ -575,3 +575,21 @@ EZ502 Orders), which a pure lag needs. To fix: `tools/engine/MAINTAINING.md`.
    value sinking to denormal or zero sends the run loop round for ever (an
    event prediction, `event_predict`, gone wrong?). Reproduce with
    tools/python/simile_run.py; the coral notebook records it and carries on.
+9. **An array given more values than its declared size: no error, and
+   other values are overwritten** (found 2026-11-23, NOT investigated). In
+   `fault9-array-overrun.json` (Owen-Smith's comprehensive kudu model, as
+   first built) the top-level `male_ageing`, units `array(1,11)`, is
+   `[ageing_out]` wired by mistake to the 16-instance `age_class`, not the
+   11-instance `male_class`. It builds, passes every check and runs, and
+   the values are nonsense: the slider parameter `start_factor` (1) reads
+   3.09 at 1918 and changes every year, `all_females`, `all_males` and
+   `density` all read the same number, and `biomass` reads 0 although the
+   stocks that remember it hold 405. Wired to `male_class`, the same model
+   agrees with the program to 1e-15. Writing past the end of the
+   array's storage seems the likely cause. A small case (a 3-instance
+   submodel into `array(1,2)`) does NOT show it: the third value is dropped
+   and nothing else changes, so it depends on what is stored next. Two
+   things could catch it: the generator refusing a size mismatch, or the
+   app's completeness check comparing the declared size with what
+   `Diagram.valueAt` delivers (16 here). The builder (simile_build.py) now
+   refuses the ambiguous name that caused the wrong wiring.

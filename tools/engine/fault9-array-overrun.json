@@ -1,0 +1,1583 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "kudynmrb",
+ "name": "Kudu population and rainfall: comprehensive",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "variable",
+   "parent": null,
+   "label": "first_year",
+   "props": {
+    "value": "1917",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": null,
+   "label": "year",
+   "props": {
+    "value": "time() - first_year + 1",
+    "units": ""
+   }
+  },
+  "node3": {
+   "type": "variable",
+   "parent": null,
+   "label": "rain_record",
+   "props": {
+    "value": "[1.0, 1.0, 1.0, 0.92, 1.03, 0.69, 1.2, 0.81, 2.03, 0.77, 0.53, 0.88, 1.02, 1.16, 1.1, 0.86, 0.93, 0.88, 0.97, 0.94, 1.07, 0.88, 1.49, 1.33, 0.88, 1.16, 1.01, 0.95, 0.8, 0.93, 0.67, 0.98, 0.98, 1.03, 0.73, 0.73, 1.1, 0.89, 1.1, 1.13, 0.9, 1.3, 0.96, 1.12, 1.05, 0.8, 0.88, 0.64, 0.74, 0.83, 1.15, 0.75, 0.98, 0.69, 0.92, 1.56, 0.59, 1.47, 1.28, 1.22, 1.29, 1.41, 0.87, 1.01, 1.42, 0.79, 0.49, 0.87, 1.43, 0.87, 0.67]",
+    "units": "array(1,71)"
+   }
+  },
+  "node4": {
+   "type": "variable",
+   "parent": null,
+   "label": "record_index",
+   "props": {
+    "value": "min(71, max(1, year + 1))",
+    "units": ""
+   }
+  },
+  "node5": {
+   "type": "variable",
+   "parent": null,
+   "label": "rain_variation",
+   "props": {
+    "paramKind": "variable",
+    "value": "1",
+    "min": "0",
+    "max": "1",
+    "units": ""
+   }
+  },
+  "node6": {
+   "type": "variable",
+   "parent": null,
+   "label": "mean_rain",
+   "props": {
+    "paramKind": "variable",
+    "value": "600.0",
+    "min": "300",
+    "max": "900",
+    "units": ""
+   }
+  },
+  "node7": {
+   "type": "variable",
+   "parent": null,
+   "label": "rainfall",
+   "props": {
+    "value": "mean_rain*(1 + rain_variation*(element([rain_record], record_index) - 1))",
+    "units": ""
+   }
+  },
+  "node8": {
+   "type": "variable",
+   "parent": null,
+   "label": "rain_3_years",
+   "props": {
+    "value": "mean_rain*((1 + rain_variation*(element([rain_record], record_index) - 1)) + (1 + rain_variation*(element([rain_record], max(1, record_index - 1)) - 1)) + (1 + rain_variation*(element([rain_record], max(1, record_index - 2)) - 1)))/3",
+    "units": ""
+   }
+  },
+  "node9": {
+   "type": "stock",
+   "parent": null,
+   "label": "Biomass_1_year_ago",
+   "props": {
+    "initial": "0.0",
+    "units": ""
+   }
+  },
+  "node10": {
+   "type": "stock",
+   "parent": null,
+   "label": "Biomass_2_years_ago",
+   "props": {
+    "initial": "0.0",
+    "units": ""
+   }
+  },
+  "node11": {
+   "type": "valve",
+   "parent": null,
+   "label": "remember_1",
+   "props": {
+    "rate": "biomass - Biomass_1_year_ago",
+    "units": ""
+   }
+  },
+  "node12": {
+   "type": "cloud",
+   "parent": null,
+   "label": "",
+   "props": {}
+  },
+  "node13": {
+   "type": "valve",
+   "parent": null,
+   "label": "remember_2",
+   "props": {
+    "rate": "Biomass_1_year_ago - Biomass_2_years_ago",
+    "units": ""
+   }
+  },
+  "node14": {
+   "type": "cloud",
+   "parent": null,
+   "label": "",
+   "props": {}
+  },
+  "node15": {
+   "type": "variable",
+   "parent": null,
+   "label": "rain_over_biomass_3",
+   "props": {
+    "value": "if year > 2 then rain_3_years/((biomass + Biomass_1_year_ago + Biomass_2_years_ago)/3) else rainfall/biomass",
+    "units": ""
+   }
+  },
+  "node16": {
+   "type": "variable",
+   "parent": null,
+   "label": "rain_over_biomass",
+   "props": {
+    "value": "rainfall/biomass",
+    "units": ""
+   }
+  },
+  "node17": {
+   "type": "variable",
+   "parent": null,
+   "label": "cold_spells",
+   "props": {
+    "paramKind": "variable",
+    "value": "0",
+    "min": "0",
+    "max": "1",
+    "units": ""
+   }
+  },
+  "node18": {
+   "type": "variable",
+   "parent": null,
+   "label": "cold",
+   "props": {
+    "value": "if cold_spells < 0.5 then 1 elseif time() + 1 == 1981 or time() + 1 == 1971 or time() + 1 == 1969 or time() + 1 == 1968 or time() + 1 == 1965 then 2 elseif time() + 1 == 1987 then 1.5 else 1",
+    "units": ""
+   }
+  },
+  "node19": {
+   "type": "variable",
+   "parent": null,
+   "label": "cold_calves",
+   "props": {
+    "value": "if cold_spells < 0.5 then 1 elseif time() + 1 == 1981 or time() + 1 == 1971 or time() + 1 == 1969 or time() + 1 == 1968 or time() + 1 == 1965 then 1.5 else 1",
+    "units": ""
+   }
+  },
+  "node20": {
+   "type": "variable",
+   "parent": null,
+   "label": "old_predation",
+   "props": {
+    "paramKind": "variable",
+    "value": "0",
+    "min": "0",
+    "max": "0.5",
+    "units": ""
+   }
+  },
+  "node21": {
+   "type": "variable",
+   "parent": null,
+   "label": "old_survival",
+   "props": {
+    "value": "max(0, min(0.98, (1 - (0 + 0.29/rain_over_biomass))/(1 - old_predation)))^(cold)",
+    "units": ""
+   }
+  },
+  "node22": {
+   "type": "variable",
+   "parent": null,
+   "label": "prime_predation",
+   "props": {
+    "paramKind": "variable",
+    "value": "0",
+    "min": "0",
+    "max": "0.5",
+    "units": ""
+   }
+  },
+  "node23": {
+   "type": "variable",
+   "parent": null,
+   "label": "prime_survival",
+   "props": {
+    "value": "max(0, min(0.99, (1 - (0.027 + 0.082/rain_over_biomass))/(1 - prime_predation)))^(cold)",
+    "units": ""
+   }
+  },
+  "node24": {
+   "type": "variable",
+   "parent": null,
+   "label": "yearling_predation",
+   "props": {
+    "paramKind": "variable",
+    "value": "0",
+    "min": "0",
+    "max": "0.5",
+    "units": ""
+   }
+  },
+  "node25": {
+   "type": "variable",
+   "parent": null,
+   "label": "yearling_survival",
+   "props": {
+    "value": "max(0, min(0.98, (1 - (0 + 0.2/rain_over_biomass))/(1 - yearling_predation)))^(cold)",
+    "units": ""
+   }
+  },
+  "node26": {
+   "type": "variable",
+   "parent": null,
+   "label": "calf_predation",
+   "props": {
+    "paramKind": "variable",
+    "value": "0",
+    "min": "0",
+    "max": "0.5",
+    "units": ""
+   }
+  },
+  "node27": {
+   "type": "variable",
+   "parent": null,
+   "label": "calf_survival",
+   "props": {
+    "value": "max(0, min(0.96, (1 - (0.014 + 0.76/rain_over_biomass))/(1 - calf_predation)))^(cold*cold_calves)",
+    "units": ""
+   }
+  },
+  "node28": {
+   "type": "variable",
+   "parent": null,
+   "label": "subadult_fecundity",
+   "props": {
+    "value": "max(0, min(0.95, -0.5 + 0.25*rain_over_biomass_3))",
+    "units": ""
+   }
+  },
+  "node29": {
+   "type": "variable",
+   "parent": null,
+   "label": "fecundity",
+   "props": {
+    "value": "1",
+    "units": ""
+   }
+  },
+  "node30": {
+   "type": "variable",
+   "parent": null,
+   "label": "sex_ratio",
+   "props": {
+    "value": "0.5",
+    "units": ""
+   }
+  },
+  "node31": {
+   "type": "variable",
+   "parent": null,
+   "label": "adult_age",
+   "props": {
+    "value": "3",
+    "units": ""
+   }
+  },
+  "node32": {
+   "type": "variable",
+   "parent": null,
+   "label": "old_age",
+   "props": {
+    "value": "6",
+    "units": ""
+   }
+  },
+  "node33": {
+   "type": "variable",
+   "parent": null,
+   "label": "max_age",
+   "props": {
+    "value": "15",
+    "units": ""
+   }
+  },
+  "node34": {
+   "type": "stock",
+   "parent": "submodel1",
+   "label": "Females",
+   "props": {
+    "initial": "start_factor*(if start_factor < 0.5 then element([1.4, 1.3, 1.0, 1.0, 1.0, 1.0, 1.0, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6], index(1)) else 1)*(if (start_factor > 3 and age < 2) or (start_factor > 2 and age == 0) then 0 else 1)*element([35.0, 25.0, 13.0, 13.0, 13.0, 13.0, 13.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0], index(1))",
+    "units": ""
+   }
+  },
+  "node35": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "age",
+   "props": {
+    "value": "index(1) - 1",
+    "units": ""
+   }
+  },
+  "node36": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "survival_next",
+   "props": {
+    "value": "if age == max_age then 0 elseif age + 1 > old_age + 1 then old_survival elseif age + 1 > adult_age - 1 then prime_survival else yearling_survival",
+    "units": ""
+   }
+  },
+  "node37": {
+   "type": "valve",
+   "parent": "submodel1",
+   "label": "ageing_in",
+   "props": {
+    "rate": "if age == 0 then calves else element([ageing], index(1) - 1)",
+    "units": ""
+   }
+  },
+  "node38": {
+   "type": "cloud",
+   "parent": "submodel1",
+   "label": "",
+   "props": {}
+  },
+  "node39": {
+   "type": "valve",
+   "parent": "submodel1",
+   "label": "ageing_out",
+   "props": {
+    "rate": "Females*survival_next",
+    "units": ""
+   }
+  },
+  "node40": {
+   "type": "cloud",
+   "parent": "submodel1",
+   "label": "",
+   "props": {}
+  },
+  "node41": {
+   "type": "valve",
+   "parent": "submodel1",
+   "label": "deaths",
+   "props": {
+    "rate": "Females*(1 - survival_next)",
+    "units": ""
+   }
+  },
+  "node42": {
+   "type": "cloud",
+   "parent": "submodel1",
+   "label": "",
+   "props": {}
+  },
+  "node43": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "breeders",
+   "props": {
+    "value": "ageing_out*(if age + 1 >= adult_age then fecundity elseif age + 1 == adult_age - 1 then subadult_fecundity else 0)",
+    "units": ""
+   }
+  },
+  "node44": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "mass",
+   "props": {
+    "value": "element([45.0, 90.0, 153.0, 180.0, 180.0, 180.0, 180.0, 180.0, 180.0, 180.0, 180.0, 180.0, 180.0, 180.0, 180.0, 180.0], index(1))",
+    "units": ""
+   }
+  },
+  "node45": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "fem_biomass",
+   "props": {
+    "value": "Females*mass",
+    "units": ""
+   }
+  },
+  "node46": {
+   "type": "variable",
+   "parent": null,
+   "label": "ageing",
+   "props": {
+    "value": "[ageing_out]",
+    "units": "array(1,16)"
+   }
+  },
+  "node47": {
+   "type": "variable",
+   "parent": null,
+   "label": "calves",
+   "props": {
+    "value": "sum([breeders])*sex_ratio*calf_survival",
+    "units": ""
+   }
+  },
+  "node48": {
+   "type": "stock",
+   "parent": "submodel2",
+   "label": "Males",
+   "props": {
+    "initial": "start_factor*(if start_factor < 0.5 then element([1.4, 1.3, 1.0, 1.0, 1.0, 1.0, 1.0, 0.6, 0.6, 0.6, 0.6], index(1)) else 1)*(if (start_factor > 3 and age < 2) or (start_factor > 2 and age == 0) then 0 else 1)*element([35.0, 25.0, 10.0, 10.0, 10.0, 10.0, 10.0, 5.0, 5.0, 0.0, 0.0], index(1))",
+    "units": ""
+   }
+  },
+  "node49": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "age",
+   "props": {
+    "value": "index(1) - 1",
+    "units": ""
+   }
+  },
+  "node50": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "survival_next",
+   "props": {
+    "value": "if age == 10 then 0 elseif age + 1 > 6 then max(0, old_survival - 0.38) elseif age + 1 > 5 then old_survival - 0.18 elseif age + 1 > 4 then old_survival - 0.08 elseif age + 1 > 3 then old_survival + 0.024 elseif age + 1 > 1 then prime_survival - 0.08 else yearling_survival",
+    "units": ""
+   }
+  },
+  "node51": {
+   "type": "valve",
+   "parent": "submodel2",
+   "label": "ageing_in",
+   "props": {
+    "rate": "if age == 0 then calves else element([male_ageing], index(1) - 1)",
+    "units": ""
+   }
+  },
+  "node52": {
+   "type": "cloud",
+   "parent": "submodel2",
+   "label": "",
+   "props": {}
+  },
+  "node53": {
+   "type": "valve",
+   "parent": "submodel2",
+   "label": "ageing_out",
+   "props": {
+    "rate": "Males*survival_next",
+    "units": ""
+   }
+  },
+  "node54": {
+   "type": "cloud",
+   "parent": "submodel2",
+   "label": "",
+   "props": {}
+  },
+  "node55": {
+   "type": "valve",
+   "parent": "submodel2",
+   "label": "deaths",
+   "props": {
+    "rate": "Males*(1 - survival_next)",
+    "units": ""
+   }
+  },
+  "node56": {
+   "type": "cloud",
+   "parent": "submodel2",
+   "label": "",
+   "props": {}
+  },
+  "node57": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "mass",
+   "props": {
+    "value": "element([45.0, 90.0, 189.0, 198.0, 216.0, 234.0, 252.0, 252.0, 252.0, 252.0, 252.0], index(1))",
+    "units": ""
+   }
+  },
+  "node58": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "male_biomass",
+   "props": {
+    "value": "Males*mass",
+    "units": ""
+   }
+  },
+  "node59": {
+   "type": "variable",
+   "parent": null,
+   "label": "male_ageing",
+   "props": {
+    "value": "[ageing_out]",
+    "units": "array(1,11)"
+   }
+  },
+  "node60": {
+   "type": "variable",
+   "parent": null,
+   "label": "start_factor",
+   "props": {
+    "paramKind": "variable",
+    "value": "1",
+    "min": "0.05",
+    "max": "4",
+    "units": ""
+   }
+  },
+  "node61": {
+   "type": "variable",
+   "parent": null,
+   "label": "all_females",
+   "props": {
+    "value": "sum([Females])",
+    "units": ""
+   }
+  },
+  "node62": {
+   "type": "variable",
+   "parent": null,
+   "label": "all_males",
+   "props": {
+    "value": "sum([Males])",
+    "units": ""
+   }
+  },
+  "node63": {
+   "type": "variable",
+   "parent": null,
+   "label": "density",
+   "props": {
+    "value": "0.01*(all_females + all_males)",
+    "units": ""
+   }
+  },
+  "node64": {
+   "type": "variable",
+   "parent": null,
+   "label": "biomass",
+   "props": {
+    "value": "0.01*(sum([fem_biomass]) + sum([male_biomass]))",
+    "units": ""
+   }
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "flow",
+   "props": {},
+   "from": "node12",
+   "to": "node9",
+   "valve": "node11"
+  },
+  "arc2": {
+   "type": "flow",
+   "props": {},
+   "from": "node14",
+   "to": "node10",
+   "valve": "node13"
+  },
+  "arc3": {
+   "type": "flow",
+   "props": {},
+   "from": "node38",
+   "to": "node34",
+   "valve": "node37"
+  },
+  "arc4": {
+   "type": "flow",
+   "props": {},
+   "from": "node34",
+   "to": "node40",
+   "valve": "node39"
+  },
+  "arc5": {
+   "type": "flow",
+   "props": {},
+   "from": "node34",
+   "to": "node42",
+   "valve": "node41"
+  },
+  "arc6": {
+   "type": "flow",
+   "props": {},
+   "from": "node52",
+   "to": "node48",
+   "valve": "node51"
+  },
+  "arc7": {
+   "type": "flow",
+   "props": {},
+   "from": "node48",
+   "to": "node54",
+   "valve": "node53"
+  },
+  "arc8": {
+   "type": "flow",
+   "props": {},
+   "from": "node48",
+   "to": "node56",
+   "valve": "node55"
+  },
+  "arc9": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node2",
+   "alias": "first_year"
+  },
+  "arc10": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node4",
+   "alias": "year"
+  },
+  "arc11": {
+   "type": "influence",
+   "props": {},
+   "from": "node6",
+   "to": "node7",
+   "alias": "mean_rain"
+  },
+  "arc12": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node7",
+   "alias": "rain_record"
+  },
+  "arc13": {
+   "type": "influence",
+   "props": {},
+   "from": "node5",
+   "to": "node7",
+   "alias": "rain_variation"
+  },
+  "arc14": {
+   "type": "influence",
+   "props": {},
+   "from": "node4",
+   "to": "node7",
+   "alias": "record_index"
+  },
+  "arc15": {
+   "type": "influence",
+   "props": {},
+   "from": "node6",
+   "to": "node8",
+   "alias": "mean_rain"
+  },
+  "arc16": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node8",
+   "alias": "rain_record"
+  },
+  "arc17": {
+   "type": "influence",
+   "props": {},
+   "from": "node5",
+   "to": "node8",
+   "alias": "rain_variation"
+  },
+  "arc18": {
+   "type": "influence",
+   "props": {},
+   "from": "node4",
+   "to": "node8",
+   "alias": "record_index"
+  },
+  "arc19": {
+   "type": "influence",
+   "props": {},
+   "from": "node9",
+   "to": "node11",
+   "alias": "Biomass_1_year_ago"
+  },
+  "arc20": {
+   "type": "influence",
+   "props": {},
+   "from": "node64",
+   "to": "node11",
+   "alias": "biomass"
+  },
+  "arc21": {
+   "type": "influence",
+   "props": {},
+   "from": "node9",
+   "to": "node13",
+   "alias": "Biomass_1_year_ago"
+  },
+  "arc22": {
+   "type": "influence",
+   "props": {},
+   "from": "node10",
+   "to": "node13",
+   "alias": "Biomass_2_years_ago"
+  },
+  "arc23": {
+   "type": "influence",
+   "props": {},
+   "from": "node9",
+   "to": "node15",
+   "alias": "Biomass_1_year_ago"
+  },
+  "arc24": {
+   "type": "influence",
+   "props": {},
+   "from": "node10",
+   "to": "node15",
+   "alias": "Biomass_2_years_ago"
+  },
+  "arc25": {
+   "type": "influence",
+   "props": {},
+   "from": "node64",
+   "to": "node15",
+   "alias": "biomass"
+  },
+  "arc26": {
+   "type": "influence",
+   "props": {},
+   "from": "node8",
+   "to": "node15",
+   "alias": "rain_3_years"
+  },
+  "arc27": {
+   "type": "influence",
+   "props": {},
+   "from": "node7",
+   "to": "node15",
+   "alias": "rainfall"
+  },
+  "arc28": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node15",
+   "alias": "year"
+  },
+  "arc29": {
+   "type": "influence",
+   "props": {},
+   "from": "node64",
+   "to": "node16",
+   "alias": "biomass"
+  },
+  "arc30": {
+   "type": "influence",
+   "props": {},
+   "from": "node7",
+   "to": "node16",
+   "alias": "rainfall"
+  },
+  "arc31": {
+   "type": "influence",
+   "props": {},
+   "from": "node17",
+   "to": "node18",
+   "alias": "cold_spells"
+  },
+  "arc32": {
+   "type": "influence",
+   "props": {},
+   "from": "node17",
+   "to": "node19",
+   "alias": "cold_spells"
+  },
+  "arc33": {
+   "type": "influence",
+   "props": {},
+   "from": "node18",
+   "to": "node21",
+   "alias": "cold"
+  },
+  "arc34": {
+   "type": "influence",
+   "props": {},
+   "from": "node20",
+   "to": "node21",
+   "alias": "old_predation"
+  },
+  "arc35": {
+   "type": "influence",
+   "props": {},
+   "from": "node16",
+   "to": "node21",
+   "alias": "rain_over_biomass"
+  },
+  "arc36": {
+   "type": "influence",
+   "props": {},
+   "from": "node18",
+   "to": "node23",
+   "alias": "cold"
+  },
+  "arc37": {
+   "type": "influence",
+   "props": {},
+   "from": "node22",
+   "to": "node23",
+   "alias": "prime_predation"
+  },
+  "arc38": {
+   "type": "influence",
+   "props": {},
+   "from": "node16",
+   "to": "node23",
+   "alias": "rain_over_biomass"
+  },
+  "arc39": {
+   "type": "influence",
+   "props": {},
+   "from": "node18",
+   "to": "node25",
+   "alias": "cold"
+  },
+  "arc40": {
+   "type": "influence",
+   "props": {},
+   "from": "node16",
+   "to": "node25",
+   "alias": "rain_over_biomass"
+  },
+  "arc41": {
+   "type": "influence",
+   "props": {},
+   "from": "node24",
+   "to": "node25",
+   "alias": "yearling_predation"
+  },
+  "arc42": {
+   "type": "influence",
+   "props": {},
+   "from": "node26",
+   "to": "node27",
+   "alias": "calf_predation"
+  },
+  "arc43": {
+   "type": "influence",
+   "props": {},
+   "from": "node18",
+   "to": "node27",
+   "alias": "cold"
+  },
+  "arc44": {
+   "type": "influence",
+   "props": {},
+   "from": "node19",
+   "to": "node27",
+   "alias": "cold_calves"
+  },
+  "arc45": {
+   "type": "influence",
+   "props": {},
+   "from": "node16",
+   "to": "node27",
+   "alias": "rain_over_biomass"
+  },
+  "arc46": {
+   "type": "influence",
+   "props": {},
+   "from": "node15",
+   "to": "node28",
+   "alias": "rain_over_biomass_3"
+  },
+  "arc47": {
+   "type": "influence",
+   "props": {},
+   "from": "node35",
+   "to": "node34",
+   "alias": "age"
+  },
+  "arc48": {
+   "type": "influence",
+   "props": {},
+   "from": "node60",
+   "to": "node34",
+   "alias": "start_factor"
+  },
+  "arc49": {
+   "type": "influence",
+   "props": {},
+   "from": "node31",
+   "to": "node36",
+   "alias": "adult_age"
+  },
+  "arc50": {
+   "type": "influence",
+   "props": {},
+   "from": "node35",
+   "to": "node36",
+   "alias": "age"
+  },
+  "arc51": {
+   "type": "influence",
+   "props": {},
+   "from": "node33",
+   "to": "node36",
+   "alias": "max_age"
+  },
+  "arc52": {
+   "type": "influence",
+   "props": {},
+   "from": "node32",
+   "to": "node36",
+   "alias": "old_age"
+  },
+  "arc53": {
+   "type": "influence",
+   "props": {},
+   "from": "node21",
+   "to": "node36",
+   "alias": "old_survival"
+  },
+  "arc54": {
+   "type": "influence",
+   "props": {},
+   "from": "node23",
+   "to": "node36",
+   "alias": "prime_survival"
+  },
+  "arc55": {
+   "type": "influence",
+   "props": {},
+   "from": "node25",
+   "to": "node36",
+   "alias": "yearling_survival"
+  },
+  "arc56": {
+   "type": "influence",
+   "props": {},
+   "from": "node35",
+   "to": "node37",
+   "alias": "age"
+  },
+  "arc57": {
+   "type": "influence",
+   "props": {},
+   "from": "node46",
+   "to": "node37",
+   "alias": "ageing"
+  },
+  "arc58": {
+   "type": "influence",
+   "props": {},
+   "from": "node47",
+   "to": "node37",
+   "alias": "calves"
+  },
+  "arc59": {
+   "type": "influence",
+   "props": {},
+   "from": "node34",
+   "to": "node39",
+   "alias": "Females"
+  },
+  "arc60": {
+   "type": "influence",
+   "props": {},
+   "from": "node36",
+   "to": "node39",
+   "alias": "survival_next"
+  },
+  "arc61": {
+   "type": "influence",
+   "props": {},
+   "from": "node34",
+   "to": "node41",
+   "alias": "Females"
+  },
+  "arc62": {
+   "type": "influence",
+   "props": {},
+   "from": "node36",
+   "to": "node41",
+   "alias": "survival_next"
+  },
+  "arc63": {
+   "type": "influence",
+   "props": {},
+   "from": "node31",
+   "to": "node43",
+   "alias": "adult_age"
+  },
+  "arc64": {
+   "type": "influence",
+   "props": {},
+   "from": "node35",
+   "to": "node43",
+   "alias": "age"
+  },
+  "arc65": {
+   "type": "influence",
+   "props": {},
+   "from": "node39",
+   "to": "node43",
+   "alias": "ageing_out"
+  },
+  "arc66": {
+   "type": "influence",
+   "props": {},
+   "from": "node29",
+   "to": "node43",
+   "alias": "fecundity"
+  },
+  "arc67": {
+   "type": "influence",
+   "props": {},
+   "from": "node28",
+   "to": "node43",
+   "alias": "subadult_fecundity"
+  },
+  "arc68": {
+   "type": "influence",
+   "props": {},
+   "from": "node34",
+   "to": "node45",
+   "alias": "Females"
+  },
+  "arc69": {
+   "type": "influence",
+   "props": {},
+   "from": "node44",
+   "to": "node45",
+   "alias": "mass"
+  },
+  "arc70": {
+   "type": "influence",
+   "props": {},
+   "from": "node39",
+   "to": "node46",
+   "alias": "ageing_out"
+  },
+  "arc71": {
+   "type": "influence",
+   "props": {},
+   "from": "node43",
+   "to": "node47",
+   "alias": "breeders"
+  },
+  "arc72": {
+   "type": "influence",
+   "props": {},
+   "from": "node27",
+   "to": "node47",
+   "alias": "calf_survival"
+  },
+  "arc73": {
+   "type": "influence",
+   "props": {},
+   "from": "node30",
+   "to": "node47",
+   "alias": "sex_ratio"
+  },
+  "arc74": {
+   "type": "influence",
+   "props": {},
+   "from": "node49",
+   "to": "node48",
+   "alias": "age"
+  },
+  "arc75": {
+   "type": "influence",
+   "props": {},
+   "from": "node60",
+   "to": "node48",
+   "alias": "start_factor"
+  },
+  "arc76": {
+   "type": "influence",
+   "props": {},
+   "from": "node49",
+   "to": "node50",
+   "alias": "age"
+  },
+  "arc77": {
+   "type": "influence",
+   "props": {},
+   "from": "node21",
+   "to": "node50",
+   "alias": "old_survival"
+  },
+  "arc78": {
+   "type": "influence",
+   "props": {},
+   "from": "node23",
+   "to": "node50",
+   "alias": "prime_survival"
+  },
+  "arc79": {
+   "type": "influence",
+   "props": {},
+   "from": "node25",
+   "to": "node50",
+   "alias": "yearling_survival"
+  },
+  "arc80": {
+   "type": "influence",
+   "props": {},
+   "from": "node49",
+   "to": "node51",
+   "alias": "age"
+  },
+  "arc81": {
+   "type": "influence",
+   "props": {},
+   "from": "node47",
+   "to": "node51",
+   "alias": "calves"
+  },
+  "arc82": {
+   "type": "influence",
+   "props": {},
+   "from": "node59",
+   "to": "node51",
+   "alias": "male_ageing"
+  },
+  "arc83": {
+   "type": "influence",
+   "props": {},
+   "from": "node48",
+   "to": "node53",
+   "alias": "Males"
+  },
+  "arc84": {
+   "type": "influence",
+   "props": {},
+   "from": "node50",
+   "to": "node53",
+   "alias": "survival_next"
+  },
+  "arc85": {
+   "type": "influence",
+   "props": {},
+   "from": "node48",
+   "to": "node55",
+   "alias": "Males"
+  },
+  "arc86": {
+   "type": "influence",
+   "props": {},
+   "from": "node50",
+   "to": "node55",
+   "alias": "survival_next"
+  },
+  "arc87": {
+   "type": "influence",
+   "props": {},
+   "from": "node48",
+   "to": "node58",
+   "alias": "Males"
+  },
+  "arc88": {
+   "type": "influence",
+   "props": {},
+   "from": "node57",
+   "to": "node58",
+   "alias": "mass"
+  },
+  "arc89": {
+   "type": "influence",
+   "props": {},
+   "from": "node39",
+   "to": "node59",
+   "alias": "ageing_out"
+  },
+  "arc90": {
+   "type": "influence",
+   "props": {},
+   "from": "node34",
+   "to": "node61",
+   "alias": "Females"
+  },
+  "arc91": {
+   "type": "influence",
+   "props": {},
+   "from": "node48",
+   "to": "node62",
+   "alias": "Males"
+  },
+  "arc92": {
+   "type": "influence",
+   "props": {},
+   "from": "node61",
+   "to": "node63",
+   "alias": "all_females"
+  },
+  "arc93": {
+   "type": "influence",
+   "props": {},
+   "from": "node62",
+   "to": "node63",
+   "alias": "all_males"
+  },
+  "arc94": {
+   "type": "influence",
+   "props": {},
+   "from": "node45",
+   "to": "node64",
+   "alias": "fem_biomass"
+  },
+  "arc95": {
+   "type": "influence",
+   "props": {},
+   "from": "node58",
+   "to": "node64",
+   "alias": "male_biomass"
+  }
+ },
+ "submodels": {
+  "submodel1": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "age_class",
+   "props": {
+    "dimensions": "16"
+   }
+  },
+  "submodel2": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "male_class",
+   "props": {
+    "dimensions": "11"
+   }
+  }
+ },
+ "layout": {
+  "arcs": {},
+  "node1": {
+   "x": 90,
+   "y": 60
+  },
+  "node2": {
+   "x": 220,
+   "y": 60
+  },
+  "node3": {
+   "x": 90,
+   "y": 170
+  },
+  "node4": {
+   "x": 220,
+   "y": 170
+  },
+  "node5": {
+   "x": 90,
+   "y": 280
+  },
+  "node6": {
+   "x": 90,
+   "y": 390
+  },
+  "node7": {
+   "x": 300,
+   "y": 280
+  },
+  "node8": {
+   "x": 300,
+   "y": 390
+  },
+  "node9": {
+   "x": 700,
+   "y": 60
+  },
+  "node10": {
+   "x": 960,
+   "y": 60
+  },
+  "node12": {
+   "x": 570,
+   "y": 60
+  },
+  "node14": {
+   "x": 830,
+   "y": 60
+  },
+  "node15": {
+   "x": 560,
+   "y": 300
+  },
+  "node16": {
+   "x": 440,
+   "y": 200
+  },
+  "node17": {
+   "x": 90,
+   "y": 500
+  },
+  "node18": {
+   "x": 220,
+   "y": 500
+  },
+  "node19": {
+   "x": 220,
+   "y": 600
+  },
+  "node20": {
+   "x": 700,
+   "y": 100
+  },
+  "node21": {
+   "x": 700,
+   "y": 200
+  },
+  "node22": {
+   "x": 830,
+   "y": 100
+  },
+  "node23": {
+   "x": 830,
+   "y": 200
+  },
+  "node24": {
+   "x": 960,
+   "y": 100
+  },
+  "node25": {
+   "x": 960,
+   "y": 200
+  },
+  "node26": {
+   "x": 1090,
+   "y": 100
+  },
+  "node27": {
+   "x": 1090,
+   "y": 200
+  },
+  "node28": {
+   "x": 700,
+   "y": 300
+  },
+  "node29": {
+   "x": 830,
+   "y": 300
+  },
+  "node30": {
+   "x": 960,
+   "y": 300
+  },
+  "node31": {
+   "x": 1090,
+   "y": 300
+  },
+  "node32": {
+   "x": 1220,
+   "y": 300
+  },
+  "node33": {
+   "x": 1220,
+   "y": 400
+  },
+  "submodel1": {
+   "x": 700,
+   "y": 650,
+   "w": 620,
+   "h": 340
+  },
+  "node34": {
+   "x": 660,
+   "y": 640
+  },
+  "node35": {
+   "x": 460.0,
+   "y": 530.0
+  },
+  "node36": {
+   "x": 760,
+   "y": 530.0
+  },
+  "node38": {
+   "x": 530,
+   "y": 640
+  },
+  "node40": {
+   "x": 790,
+   "y": 640
+  },
+  "node42": {
+   "x": 790,
+   "y": 730
+  },
+  "node43": {
+   "x": 930.0,
+   "y": 530.0
+  },
+  "node44": {
+   "x": 460.0,
+   "y": 770.0
+  },
+  "node45": {
+   "x": 880,
+   "y": 760
+  },
+  "node46": {
+   "x": 1150,
+   "y": 560
+  },
+  "node47": {
+   "x": 1150,
+   "y": 660
+  },
+  "submodel2": {
+   "x": 700,
+   "y": 1100,
+   "w": 620,
+   "h": 340
+  },
+  "node48": {
+   "x": 660,
+   "y": 1090
+  },
+  "node49": {
+   "x": 450,
+   "y": 980
+  },
+  "node50": {
+   "x": 760,
+   "y": 980
+  },
+  "node52": {
+   "x": 530,
+   "y": 1090
+  },
+  "node54": {
+   "x": 790,
+   "y": 1090
+  },
+  "node56": {
+   "x": 790,
+   "y": 1180
+  },
+  "node57": {
+   "x": 450,
+   "y": 1220
+  },
+  "node58": {
+   "x": 880,
+   "y": 1220
+  },
+  "node59": {
+   "x": 1150,
+   "y": 1000
+  },
+  "node60": {
+   "x": 300,
+   "y": 700
+  },
+  "node61": {
+   "x": 1150,
+   "y": 760
+  },
+  "node62": {
+   "x": 1150,
+   "y": 1100
+  },
+  "node63": {
+   "x": 1150,
+   "y": 860
+  },
+  "node64": {
+   "x": 440,
+   "y": 100
+  }
+ },
+ "metadata": {
+  "title": "Kudu and rainfall: the comprehensive model",
+  "description": "Kudus in the Kruger National Park, by year class from calves to 15 years old, each class surviving into the next at a rate set by how much food each animal has. Year by year: the survivors of each class move up one, and calves are born to the females that have just survived into breeding age (3 years, and some 2-year-olds when food is plentiful over three years). This is the comprehensive model (Owen-Smith 2006): each class's mortality is a straight line in population biomass over rainfall, which fits the data better; males are counted by year class too, surviving less well than females of the same year. cold_spells (0 or 1) makes survival lower in the years when cold spells struck (1965, 1968, 1969, 1971, 1981, 1987); the predation sliders remove a predation share of each class's mortality (0: none removed, the program's default). Rainfall is the Skukuza record, 1917 to 1987 (the CD's KNPRAIN.DAT), as a fraction of its mean; rain_variation scales its departures from the mean, so 0 gives the same rain every year, the program's constant-rainfall option. start_factor scales the starting numbers (1: near the mean density; small: a population growing from few). Density is animals per km2, biomass kg/km2. (The program keeps the cold spells in a subroutine whose call is commented out; here they are a switch.) Converted from the TrueBASIC program KUDYNMRB.TRU on the CD of the book.",
+  "keywords": [
+   "kudu",
+   "population",
+   "age structure",
+   "rainfall",
+   "density dependence",
+   "cold spells",
+   "predation",
+   "Kruger National Park"
+  ],
+  "page": "https://robert-mue.github.io/model_gallery/models/kudynmrb/",
+  "paper": {
+   "citation": "Owen-Smith N (2007) Introduction to Modeling in Wildlife and Resource Conservation. Blackwell Publishing, Oxford. ISBN 978-1-4051-4439-1.",
+   "url": "https://gov.wiley.com/WileyCDA/WileyTitle/productCd-1405144394.html"
+  },
+  "family": {
+   "title": "Kudu and ungulate population dynamics: one model as it developed",
+   "members": [
+    {
+     "model": "kududyn",
+     "title": "Kudu and rainfall: the original model",
+     "summary": "survival in four age classes a straight line in the log of rainfall over biomass (Owen-Smith 1990); females by year class, males added by sex ratio",
+     "file": "../kududyn/kududyn.json"
+    },
+    {
+     "model": "kudynmrb",
+     "title": "Kudu and rainfall: the comprehensive model",
+     "summary": "mortality a straight line in biomass over rainfall (Owen-Smith 2006), males by year class, optional cold spells and predation",
+     "file": "../kudynmrb/kudynmrb.json"
+    },
+    {
+     "model": "unguldyn",
+     "title": "Any ungulate: the general model",
+     "summary": "the comprehensive model generalised to any ungulate, females only, survival depending on biomass density",
+     "file": "../unguldyn/unguldyn.json"
+    }
+   ],
+   "current": "kudynmrb"
+  }
+ },
+ "presentation": {
+  "run": {
+   "startTime": 1917,
+   "runLength": 70,
+   "logEach": 1,
+   "timeStep": "1"
+  },
+  "displays": [
+   {
+    "widget": "plotter",
+    "variables": [
+     "node63"
+    ]
+   },
+   {
+    "widget": "plotter",
+    "variables": [
+     "node64"
+    ]
+   },
+   {
+    "widget": "plotter",
+    "variables": [
+     "node7"
+    ]
+   },
+   {
+    "widget": "sliders"
+   }
+  ]
+ }
+}
