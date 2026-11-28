@@ -153,7 +153,10 @@ footing (`src/widgets/grid.js` is the first).
   (f, held)` keeps entries the fields do not edit, so an edited title keeps the
   family. Check: `tools/headless/scripts/family.py`. The gallery's check.py
   verifies every member's file.
-- **Converting other people's models** (`~/Projects/models_from_others/`):
+- **Converting other people's models** (`~/Projects/models_from_others/`, a
+  repository of its own, PRIVATE on GitHub, robert-mue/models_from_others,
+  from 2026-11-28: the originals are others' work; its README lists each
+  collection's source and permission; commit there, not here):
   **`tools/python/simile_build.py`** builds model specs from Python, every
   influence drawn from the equations (in, out `[x]`/`{x}`, across associations
   `x_role`). First used for Norman Owen-Smith's TrueBASIC models (his book's CD,
