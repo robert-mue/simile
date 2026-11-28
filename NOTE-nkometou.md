@@ -1,5 +1,7 @@
 # Note: nkometou.pl — what stands between it and running (2026-10-31)
 
+*File: NOTE-nkometou.md*
+
 A large old-Simile model of the CamFlores lineage, forwarded by Jasper at Robert's request (not Jasper's own; kept outside the repo in `~/Projects/reference_models/nkometou/`; `~/Projects/simile_models/nkometou.pl`,
 1.75 MB, plain Prolog, Simile v7.5). Robert's aim: if the app handles this,
 the model-representation language is essentially covered (events apart).

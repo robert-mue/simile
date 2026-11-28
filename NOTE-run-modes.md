@@ -1,6 +1,8 @@
 # Note: running, pacing and interventions — a proposal (2026-11-16)
 
-For discussion; nothing built. Decisions marked as Robert's are open.
+*File: NOTE-run-modes.md*
+
+**Decided by Robert, 2026-11-28** (see the end); nothing built yet.
 
 ## The problem
 
@@ -102,9 +104,15 @@ Plot axes cannot be scaled to the whole run in advance in timed mode — the
 future is not known — so they keep growing as now. In instant mode they could
 be.
 
-## For Robert to decide
+## Decided (Robert, 2026-11-28)
 
-- Is the instant / timed split the right single notion of mode?
-- What does ■ do with interventions (question 3)?
-- The rule for the time slider (question 4)?
-- The default mode for a newly opened model (question 6)?
+- **Mode:** the instant / timed split is the right single notion of mode.
+- **■ and interventions (question 3):** keep it simple; do as Simile does.
+  A slider stays where it was left, and after ■ its last value applies from
+  t = 0. The history of moves is not kept; recording scenarios stays a
+  possible later step.
+- **The time slider (question 4):** Robert's original rule. Sliders are
+  disabled while looking back, and active again on return to the current time.
+- **Default mode (question 6):** a model's `presentation` may set the mode,
+  and the interval for animate. If it sets none, the model opens in
+  **animate**.

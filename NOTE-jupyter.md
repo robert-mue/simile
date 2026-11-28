@@ -1,5 +1,7 @@
 # Simile models in Jupyter notebooks
 
+*File: NOTE-jupyter.md*
+
 *Robert, 2026-11-21. For coming back to this.*
 
 ## Why

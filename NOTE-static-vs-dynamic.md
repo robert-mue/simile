@@ -1,5 +1,7 @@
 # Static SPA vs. a server: what it costs the replay log
 
+*File: NOTE-static-vs-dynamic.md*
+
 **A note for the record — simile diagram editor, 2026-08-08**
 
 *Occasioned by a question from the user after the replay mechanism was built, and by what

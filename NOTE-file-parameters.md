@@ -1,5 +1,7 @@
 # Note: file parameters — what Simile does, and a proposal (2026-10-31)
 
+*File: NOTE-file-parameters.md*
+
 Robert asked to look at these after tables (nkometou has 50; they are the
 reason ALL 11 refused catalogue models are refused). Findings from Simile's
 own source (`~/Projects/simile-src`) and the generator, then a proposal with

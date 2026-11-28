@@ -1,5 +1,7 @@
 # Note: loading a model in the Run control (item 38)
 
+*File: NOTE-run-control-loading-model.md*
+
 The discussion of 2026-10-21, more or less verbatim. Parked by Robert, to be
 thought through and settled once rather than rushed. The summary of where it
 stands is in `RESTART.md`, "Parked: what the Simulation window is FOR".

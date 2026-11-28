@@ -1,5 +1,7 @@
 # Email to the Simile developer — two questions about meaning
 
+*File: NOTE-email-population-symbols.md*
+
 ***Sent 2026-10-19** (forwarded by Robert) **and answered the same day** — the
 answer is recorded under A2 in `NOTE-questions-for-developer.md`.*
 

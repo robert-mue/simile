@@ -1,5 +1,7 @@
 # Questions for the Simile developer — drafted as issues
 
+*File: NOTE-questions-for-developer.md*
+
 **2026-08-12.** A first batch, in priority order. Each is written to be answerable
 in minutes rather than hours.
 

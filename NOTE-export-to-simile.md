@@ -1,5 +1,7 @@
 # Running our models: exporting to Simile Prolog
 
+*File: NOTE-export-to-simile.md*
+
 **A note for the Simile developer — 2026-08-10**
 
 *Context: we are building a notation-neutral, schema-driven diagram editor (see `DESIGN-diagram.md`)

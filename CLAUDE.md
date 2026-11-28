@@ -496,3 +496,9 @@ means every equation in the corpus still parses.
   `Sienna.widgetRegistry._loaded('<name>', '<name>')` at the end; add a line to
   the manifest. A widget holding shared data should extend `$.sienna.widgetBase`.
   Full contract: `sienna/CLAUDE.md`.
+
+## Notes (`NOTE-*.md`)
+
+- **Every note gives its own file name** on the line after its title, as
+  `*File: NOTE-<name>.md*`, so a printout can be referred back to the file
+  (Robert, 2026-11-28).

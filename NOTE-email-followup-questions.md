@@ -1,5 +1,7 @@
 # Email to the Simile developer — the remaining questions
 
+*File: NOTE-email-followup-questions.md*
+
 *Drafted 2026-10-19, to replace sending `NOTE-questions-for-developer.md` whole.
 That note dates from 2026-08-12 and has gone stale in places: 0 was in the
 population-symbols email, 8 we answered ourselves, 6 is half-done, and 3

@@ -1,5 +1,7 @@
 # Note: widgets from a URL, and toolkits (a generic sienna feature)
 
+*File: NOTE-external-widgets.md*
+
 Raised by Robert 2026-10-22, to discuss before building. It belongs in
 **sienna** (the shell), not in simile: any sienna app would get it.
 

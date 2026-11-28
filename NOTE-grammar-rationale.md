@@ -1,5 +1,7 @@
 # Graph grammar: alternatives considered
 
+*File: NOTE-grammar-rationale.md*
+
 **A note for review — simile diagram editor, 2026-07-30**
 
 *Written for the Simile developer. This is the argued version of §12 of `DESIGN-diagram.md`: not
