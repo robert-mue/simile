@@ -26,6 +26,9 @@ since 2026-11-23.**
   name found in more than one inner submodel (the cause of the wrong wiring).
 - coral.ipynb committed (1f5c0a3: only the kernelspec JupyterLab added); its two
   identical backups deleted.
+- "Update the restart note" (Robert) = edit RESTART.md, commit it alone, push to
+  origin main, without asking again. Kept as a memory, and as an auto-mode allow rule
+  in ~/.claude/settings.json (`autoMode.allow`; its first test is this update).
 
 **STATE 2026-11-23: RELEASED as 2026-11-23** (live, checked; tag and GitHub release):
 a model's FAMILY in the Metadata panel (family.py 10/10; live: 13 listed, a click
