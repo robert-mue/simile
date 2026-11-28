@@ -760,6 +760,15 @@
     Sienna.modelDialog(new Sienna.Diagram(path), $host);
   }
 
+  function arrangeDiagram() {
+    var path = Sienna.documents.current(app);
+    if (!path || !Sienna.userData.get(path)) { window.alert('No model is open.'); return; }
+    var $p = app.panels().filter(function ($x) { return $x.panel('ref') === path && $x.find('.slx-diagram').length; })[0];
+    if (!$p) { window.alert('Open the model\'s diagram first.'); return; }
+    app.showWindow($p);
+    $p.find('.slx-diagram').first().diagram('arrange');
+  }
+
   function buildMenu() {
     return [
     {
@@ -771,6 +780,9 @@
         // (the model is the top-level submodel, Robert 2026-11-18). Also a
         // double-click on the diagram's background.
         { label: 'Model properties…', onSelect: openModelProperties },
+        // Automatic layout (src/arrange.js, NOTE-graph-layout.md): the
+        // diagram's own "arrange" button, for the current model.
+        { label: 'Arrange diagram', onSelect: arrangeDiagram },
       ],
     },
     {

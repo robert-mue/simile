@@ -187,6 +187,16 @@ footing (`src/widgets/grid.js` is the first).
   path, carried when both its ends are dragged together (`commitDrag`), left
   out of the fan of arcs sharing its ends; Simile's `course` both ways.
   Check: `tools/headless/scripts/bends.py`.
+- **Arranging a diagram automatically** (Robert, 2026-11-24: clean layout
+  before Simile's conventions; design, licence and the d3-force alternative:
+  **`NOTE-graph-layout.md`**): the diagram's **arrange** button, Edit ▸
+  Arrange diagram. `src/arrange.js` (`Sienna.arrange.plan(d, {fixed})`):
+  ELK's stress layout (`vendor/elk/`, elkjs 0.9.3, EPL-2.0, loaded on first
+  use), the selection fixed, flows short edges and influences long ones,
+  innermost submodel first and its box fitted round its contents, then flows
+  given a side each at a stock and made straight, overlaps pushed apart.
+  `Diagram.arrange(plan)` writes it, one undo step, bends of moved flows
+  cleared, ports placed afresh. Check: `tools/headless/scripts/arrange.py`.
 - **Long names wrap** in the diagram (`_wrapLabel`): over 16 characters,
   after underscores; display only.
 - `src/widgets/index.js` — the widget **manifest**. A widget's `src` is resolved

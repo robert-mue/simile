@@ -196,6 +196,11 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
       .attr('title', 'Dissolve the selected submodel, keeping its contents')
       .text('ungroup')
       .appendTo(bar);
+    // Automatic layout (src/arrange.js): what is selected stays where it is.
+    $('<button type="button" data-act="arrange">')
+      .attr('title', 'Arrange the diagram automatically; selected elements stay where they are')
+      .text('arrange')
+      .appendTo(bar);
 
     $('<span class="slx-palette-group">').text('check').appendTo(bar);
     $('<button type="button" data-act="validate">').text('check model').appendTo(bar);
@@ -205,6 +210,7 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
         const act = $(e.currentTarget).attr('data-act');
         if (act === 'validate') return this._validate();
         if (act === 'ungroup') return this._ungroupSelection();
+        if (act === 'arrange') return this.arrange();
         const tool = $(e.currentTarget).attr('data-tool');
         this._tool = this._tool === tool ? null : tool;   // click again to drop it
         this._syncPalette();
@@ -2506,6 +2512,25 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     if (gone.length > asked) {
       this._flash(`Deleted ${gone.length} elements (${asked} selected, ${gone.length - asked} attached)`);
     }
+  },
+
+  /**
+   * Arrange the whole diagram (src/arrange.js), the selection fixed: one
+   * undo step. Resolves to the number of elements moved.
+   */
+  arrange() {
+    const d = this._diagram();
+    if (!d || !Sienna.arrange) return Promise.resolve(0);
+    const fixed = this._sel.filter((id) => d.get(id));
+    this._flash('Arranging…');
+    return Sienna.arrange.plan(d, { fixed }).then((plan) => {
+      const n = Object.keys(plan.moves).length;
+      if (d.arrange(plan)) {
+        this._fit(true);
+        this._flash(`Arranged: ${n} moved${fixed.length ? ', ' + fixed.length + ' selected kept in place' : ''}`);
+      } else this._flash('Already arranged');
+      return n;
+    }, (e) => { this._flash('Could not arrange: ' + (e && e.message || e)); return 0; });
   },
 
   /**

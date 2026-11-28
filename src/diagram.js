@@ -1806,6 +1806,52 @@
     },
 
     /**
+     * Write an automatic arrangement (`Sienna.arrange.plan`, src/arrange.js):
+     * `plan.moves` maps layout keys to whole new layout entries. ONE action.
+     * A flow with an end moved loses its bends (they were drawn for where its
+     * ends were), and every arc at a moved element has its ports placed
+     * afresh, as a new arc's are. Label offsets and arcs' bows are kept.
+     */
+    arrange: function (plan) {
+      var self = this;
+      var moves = (plan && plan.moves) || {};
+      var ids = Object.keys(moves);
+      if (!ids.length) return false;
+      Sienna.actions.dispatch(
+        { type: 'diagram.arrange', target: this.path, payload: { moved: ids.length } },
+        function () {
+          var moved = {};
+          ids.forEach(function (k) { moved[k] = true; });
+          var touched = {};
+          ids.forEach(function (k) {
+            self.arcsAt(k).forEach(function (a) { touched[a] = true; });
+            if (mapOf(k) === 'submodels') {
+              self.descendantsOf(k).forEach(function (c) {
+                self.arcsAt(c).forEach(function (a) { touched[a] = true; });
+              });
+            }
+          });
+          ids.forEach(function (k) {
+            Sienna.userData.set(self.path + '/layout/' + k, moves[k]);
+          });
+          Object.keys(touched).forEach(function (a) {
+            var arc = self.get(a);
+            if (arc && arc.type === 'flow' && self.flowBends(a).length && (moved[arc.from] || moved[arc.to])) {
+              var rec = Object.assign({}, self.layout('arcs/' + a));
+              delete rec.points;
+              Sienna.userData.set(self.path + '/layout/arcs/' + a, rec);
+            }
+            self.portsFor(a).forEach(function (p) {
+              if (self.layout(p.key)) Sienna.userData.remove(self.path + '/layout/' + p.key);
+            });
+          });
+          Object.keys(touched).forEach(function (a) { self._seedPorts(a); });
+        }
+      );
+      return true;
+    },
+
+    /**
      * Move a port — one user action, hence one undo step, however many
      * pointermove events the drag took. Because the position is keyed on
      * (boundary, owner), moving a shared port moves it for every arc that uses
