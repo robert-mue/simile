@@ -28,7 +28,13 @@ since 2026-11-23.**
   identical backups deleted.
 - "Update the restart note" (Robert) = edit RESTART.md, commit it alone, push to
   origin main, without asking again. Kept as a memory, and as an auto-mode allow rule
-  in ~/.claude/settings.json (`autoMode.allow`; its first test is this update).
+  in ~/.claude/settings.json (`autoMode.allow`; it worked on its first use).
+- MODELS FROM OTHERS a repository (Robert, 2026-11-28): `~/Projects/models_from_others`,
+  PRIVATE on GitHub (robert-mue/models_from_others; the originals are others' work).
+  Its README lists each collection's source, permission, conversion and gallery status;
+  commit there, not here (CLAUDE.md). System Zoo folder renamed
+  `system_zoo_from_bossel_vensim` (no spaces). OPEN for Robert: no permission is
+  recorded for Bossel's System Zoo (108 converted, none in the gallery).
 
 **STATE 2026-11-23: RELEASED as 2026-11-23** (live, checked; tag and GitHub release):
 a model's FAMILY in the Metadata panel (family.py 10/10; live: 13 listed, a click
