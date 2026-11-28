@@ -502,3 +502,21 @@ means every equation in the corpus still parses.
 - **Every note gives its own file name** on the line after its title, as
   `*File: NOTE-<name>.md*`, so a printout can be referred back to the file
   (Robert, 2026-11-28).
+
+## Working across repos (simile and simulistics)
+
+Agreed with Robert, 2026-11-28. **simulistics** (`~/Projects/simulistics`,
+github.com/robert-mue/simulistics) is the new Simulistics website. It embeds
+this app's widgets through `embed.js` and links to it with `?open=`.
+
+- **Each piece of work has a home repo.** App work happens in a simile
+  session, and website work in a simulistics session.
+- **Small knock-on changes to the other repo are fine from either session.**
+  Examples: recording a decision in a note, fixing a model file the website
+  embeds, a doc tweak. Before committing there:
+  - read that repo's `CLAUDE.md`;
+  - stage only your own changes, never another session's uncommitted work;
+  - say in the commit message what prompted the change;
+  - tell Robert what was committed.
+- **Bigger changes go to the other repo's own session.** Write them up as a
+  note or a GitHub issue in that repo.
