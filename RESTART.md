@@ -4,7 +4,8 @@
 all three of the old Simile tutorials, and turned up the next big idea —
 embedded-widget pages. Brought up to date 2026-11-16.
 
-**STATE 2026-11-28: committed and pushed (dd41d30); no release since 2026-11-23.**
+**STATE 2026-11-28: everything committed and pushed, working tree clean; no release
+since 2026-11-23.**
 - AUTOMATIC LAYOUT (Robert asked, 2026-11-24; committed today, 7d5f6d6): Edit ▸
   Arrange diagram and the diagram's **arrange** button. ELK's stress layout
   (`src/arrange.js`, `vendor/elk/`, EPL-2.0, Robert's go-ahead), the selection held
@@ -17,9 +18,14 @@ embedded-widget pages. Brought up to date 2026-11-16.
 - RUN MODES decided (57245d4, `NOTE-run-modes.md` "Decided"): nothing built yet.
 - Every `NOTE-*.md` names its own file under its title (CLAUDE.md, "Notes").
 - Working across simile and simulistics agreed (69ba76a; CLAUDE.md, last section).
-- STILL UNCOMMITTED (not today's): coral.ipynb and two backups beside it, engine
-  fault 9 (`tools/engine/README.md`, `fault9-array-overrun.json`), a change to
-  `tools/python/simile_build.py`.
+- ENGINE FAULT 9 committed (1dbd182; found 2026-11-23, NOT investigated): an array
+  given more values than its declared size runs with no error and overwrites other
+  values (`tools/engine/README.md` item 9, model `fault9-array-overrun.json`). For
+  Jasper, like 5, 7 and 8; or caught by the generator, or by the completeness check
+  comparing the declared size with `Diagram.valueAt`. simile_build.py now refuses a
+  name found in more than one inner submodel (the cause of the wrong wiring).
+- coral.ipynb committed (1f5c0a3: only the kernelspec JupyterLab added); its two
+  identical backups deleted.
 
 **STATE 2026-11-23: RELEASED as 2026-11-23** (live, checked; tag and GitHub release):
 a model's FAMILY in the Metadata panel (family.py 10/10; live: 13 listed, a click
