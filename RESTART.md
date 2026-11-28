@@ -11,7 +11,9 @@ the gallery (gallery 0b296c6, 27 models; his permission by email to Robert,
 2026-11-23). Conversion: `~/Projects/models_from_others/wildlife_models_from_owen_smith/`
 (README; convert/make_models.py, make_gallery.py), built with tools/python/simile_build.py.
 NEXT with these models (Robert): the 24 "matrix" programs, most likely as
-fixed-membership submodels (as the AGEINTR family shows); the 4 rainfall-driven
+fixed-membership submodels (as the AGEINTR family shows) — FIRST settle what
+Simile's vector × matrix product does, and row- or column-first (Robert,
+2026-11-28; their README, "Before converting them"); the 4 rainfall-driven
 age-structured ones (KUDUDYN, KUDYNMRB, UNGULDYN, RHINODYN). LATER, once those are in:
 a display widget for matrices, a square grid showing e.g. vegetation state
 transitions (Robert: "not something I've done much work with"). WAITING: Jasper, on
