@@ -4,6 +4,23 @@
 all three of the old Simile tutorials, and turned up the next big idea —
 embedded-widget pages. Brought up to date 2026-11-16.
 
+**STATE 2026-11-28: committed and pushed (dd41d30); no release since 2026-11-23.**
+- AUTOMATIC LAYOUT (Robert asked, 2026-11-24; committed today, 7d5f6d6): Edit ▸
+  Arrange diagram and the diagram's **arrange** button. ELK's stress layout
+  (`src/arrange.js`, `vendor/elk/`, EPL-2.0, Robert's go-ahead), the selection held
+  in place, one undo step. arrange.py 13/13. Tried on the 25 Owen-Smith models
+  (rhino, the largest, under 2 s); weak spots: the rainfall/biomass hub stays dense,
+  and influences crossing a submodel's edge cut across its contents. Not done: edge
+  routing, ELK's layered method, inside hidden or selected submodels.
+  `NOTE-graph-layout.md`. NEXT for it: try it on the next models that arrive with
+  no layout (the matrix programs, once converted; Robert: leave those for now).
+- RUN MODES decided (57245d4, `NOTE-run-modes.md` "Decided"): nothing built yet.
+- Every `NOTE-*.md` names its own file under its title (CLAUDE.md, "Notes").
+- Working across simile and simulistics agreed (69ba76a; CLAUDE.md, last section).
+- STILL UNCOMMITTED (not today's): coral.ipynb and two backups beside it, engine
+  fault 9 (`tools/engine/README.md`, `fault9-array-overrun.json`), a change to
+  `tools/python/simile_build.py`.
+
 **STATE 2026-11-23: RELEASED as 2026-11-23** (live, checked; tag and GitHub release):
 a model's FAMILY in the Metadata panel (family.py 10/10; live: 13 listed, a click
 opens another beside it), and 20 of Norman Owen-Smith's TrueBASIC wildlife models in
