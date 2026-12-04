@@ -1,0 +1,5 @@
+{
+ "expect": "fail",
+ "fails_with": "could not make C++",
+ "why": "// (integer division) builds when the divisor is a number (index(1)//4 works) but not when it is a variable or parameter; use floor(a/b)."
+}

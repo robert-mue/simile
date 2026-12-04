@@ -1,0 +1,5 @@
+{
+ "expect": "fail",
+ "fails_with": "would not compile",
+ "why": "sum([[x]]) of a doubly nested value: the C++ does not compile (\"subscripted value is not an array\")."
+}

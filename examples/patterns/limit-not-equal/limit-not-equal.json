@@ -1,0 +1,91 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "limit-not-equal",
+ "name": "Known limit: not equal",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "variable",
+   "parent": null,
+   "label": "n_cols",
+   "props": {
+    "paramKind": "fixed",
+    "value": "4",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "a",
+   "props": {
+    "value": "if 3 != 2 then 1 else 0",
+    "units": ""
+   }
+  },
+  "node3": {
+   "type": "variable",
+   "parent": null,
+   "label": "total",
+   "props": {
+    "value": "sum([a])",
+    "units": ""
+   }
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node3",
+   "alias": "a"
+  }
+ },
+ "submodels": {
+  "submodel1": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "cell",
+   "props": {
+    "dimensions": "2"
+   }
+  }
+ },
+ "layout": {
+  "arcs": {},
+  "node1": {
+   "x": 90,
+   "y": 60
+  },
+  "submodel1": {
+   "x": 300,
+   "y": 200,
+   "w": 200,
+   "h": 140
+  },
+  "node2": {
+   "x": 300,
+   "y": 200
+  },
+  "node3": {
+   "x": 520,
+   "y": 200
+  }
+ },
+ "metadata": {
+  "title": "Known limit: not equal",
+  "description": "!= is listed in the reference but does not build; use not (a == b), or > / <. This model must FAIL until the engine handles it.",
+  "keywords": [
+   "pattern"
+  ]
+ },
+ "presentation": {
+  "run": {
+   "runLength": 3,
+   "logEach": 1,
+   "timeStep": "1"
+  }
+ }
+}

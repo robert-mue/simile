@@ -1,0 +1,102 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "discrete-update",
+ "name": "Pattern: a difference equation as a stock and one flow",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "stock",
+   "parent": null,
+   "label": "N",
+   "props": {
+    "initial": "10",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": null,
+   "label": "N_next",
+   "props": {
+    "value": "2*N",
+    "units": ""
+   }
+  },
+  "node3": {
+   "type": "valve",
+   "parent": null,
+   "label": "update",
+   "props": {
+    "rate": "(N_next - N)/dt()",
+    "units": ""
+   }
+  },
+  "node4": {
+   "type": "cloud",
+   "parent": null,
+   "label": "",
+   "props": {}
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "flow",
+   "props": {},
+   "from": "node4",
+   "to": "node1",
+   "valve": "node3"
+  },
+  "arc2": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node2",
+   "alias": "N"
+  },
+  "arc3": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node3",
+   "alias": "N"
+  },
+  "arc4": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node3",
+   "alias": "N_next"
+  }
+ },
+ "submodels": {},
+ "layout": {
+  "arcs": {},
+  "node1": {
+   "x": 330,
+   "y": 200
+  },
+  "node2": {
+   "x": 230,
+   "y": 290
+  },
+  "node4": {
+   "x": 200,
+   "y": 200
+  }
+ },
+ "metadata": {
+  "title": "Pattern: a difference equation as a stock and one flow",
+  "description": "A difference equation N(t+1) = f(N(t)) - here doubling - is a stock with one flow, next - N, and a time step of 1: Euler with dt = 1 is then exactly the difference equation.",
+  "keywords": [
+   "pattern"
+  ]
+ },
+ "presentation": {
+  "run": {
+   "runLength": 5,
+   "logEach": 1,
+   "timeStep": "1"
+  }
+ }
+}

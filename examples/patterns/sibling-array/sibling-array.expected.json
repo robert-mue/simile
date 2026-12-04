@@ -1,0 +1,9 @@
+{
+ "expect": "pass",
+ "values": {
+  "total": {
+   "1": 3.7886000000000006
+  }
+ },
+ "working": "for region r, s_a = 0.1r + 0.01a; class 1: 1, class 2: s_1, class 3: s_1*s_2; summed over r = 3.7886000000000006"
+}

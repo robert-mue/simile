@@ -499,6 +499,12 @@ as broken, and new code reported as doing nothing. Note that `file://` and
 Touching the equation grammar? Open `test/index.html` and read the bar — green
 means every equation in the corpus still parses.
 
+Touching the engine, the C++ generation or the model-file format? Run
+`python3 tools/check_patterns.py`: the structure patterns in
+`examples/patterns/` (README there) must all say RIGHT, and the known limits
+STILL FAILS. A limit that says NOW WORKS means the reference
+(`help/model-file-reference.md`) and the pattern notes need updating.
+
 ## Key constraints (inherited from sienna)
 
 - **Classic scripts only** — no `import`/`export`; everything hangs off the global

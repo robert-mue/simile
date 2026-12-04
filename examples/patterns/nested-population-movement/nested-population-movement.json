@@ -1,0 +1,333 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "nested-population-movement",
+ "name": "Pattern: a population nested in a place, with movement between places",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "region_id",
+   "props": {
+    "value": "as_number(index(1))",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "age",
+   "props": {
+    "value": "index(1)",
+    "units": ""
+   }
+  },
+  "node3": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "region_here",
+   "props": {
+    "value": "region_id",
+    "units": ""
+   }
+  },
+  "node4": {
+   "type": "stock",
+   "parent": "submodel2",
+   "label": "numbers",
+   "props": {
+    "initial": "10*region_here + age",
+    "units": ""
+   }
+  },
+  "node5": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "numbers_next",
+   "props": {
+    "value": "if age == 1 then 5 else sum({moved_destination})",
+    "units": ""
+   }
+  },
+  "node6": {
+   "type": "valve",
+   "parent": "submodel2",
+   "label": "update",
+   "props": {
+    "rate": "numbers_next - numbers",
+    "units": ""
+   }
+  },
+  "node7": {
+   "type": "cloud",
+   "parent": "submodel2",
+   "label": "",
+   "props": {}
+  },
+  "node8": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "region_total",
+   "props": {
+    "value": "sum([numbers])",
+    "units": ""
+   }
+  },
+  "node9": {
+   "type": "condition",
+   "parent": "submodel3",
+   "label": "next_class",
+   "props": {
+    "expr": "age_destination == age_origin + 1"
+   }
+  },
+  "node10": {
+   "type": "variable",
+   "parent": "submodel3",
+   "label": "fraction",
+   "props": {
+    "value": "if region_here_origin == region_here_destination then 0.8 else 0.1",
+    "units": ""
+   }
+  },
+  "node11": {
+   "type": "variable",
+   "parent": "submodel3",
+   "label": "moved",
+   "props": {
+    "value": "numbers_origin*fraction",
+    "units": ""
+   }
+  },
+  "node12": {
+   "type": "variable",
+   "parent": null,
+   "label": "total",
+   "props": {
+    "value": "sum([region_total])",
+    "units": ""
+   }
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "flow",
+   "props": {},
+   "from": "node7",
+   "to": "node4",
+   "valve": "node6"
+  },
+  "arc2": {
+   "type": "role",
+   "props": {},
+   "from": "submodel2",
+   "to": "submodel3",
+   "label": "origin"
+  },
+  "arc3": {
+   "type": "role",
+   "props": {},
+   "from": "submodel2",
+   "to": "submodel3",
+   "label": "destination"
+  },
+  "arc4": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node3",
+   "alias": "region_id"
+  },
+  "arc5": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node4",
+   "alias": "age"
+  },
+  "arc6": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node4",
+   "alias": "region_here"
+  },
+  "arc7": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node5",
+   "alias": "age"
+  },
+  "arc8": {
+   "type": "influence",
+   "props": {},
+   "from": "node11",
+   "to": "node5",
+   "alias": "moved"
+  },
+  "arc9": {
+   "type": "influence",
+   "props": {},
+   "from": "node4",
+   "to": "node6",
+   "alias": "numbers"
+  },
+  "arc10": {
+   "type": "influence",
+   "props": {},
+   "from": "node5",
+   "to": "node6",
+   "alias": "numbers_next"
+  },
+  "arc11": {
+   "type": "influence",
+   "props": {},
+   "from": "node4",
+   "to": "node8",
+   "alias": "numbers"
+  },
+  "arc12": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node9",
+   "alias": "age"
+  },
+  "arc13": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node10",
+   "alias": "region_here"
+  },
+  "arc14": {
+   "type": "influence",
+   "props": {},
+   "from": "node10",
+   "to": "node11",
+   "alias": "fraction"
+  },
+  "arc15": {
+   "type": "influence",
+   "props": {},
+   "from": "node4",
+   "to": "node11",
+   "alias": "numbers"
+  },
+  "arc16": {
+   "type": "influence",
+   "props": {},
+   "from": "node8",
+   "to": "node12",
+   "alias": "region_total"
+  }
+ },
+ "submodels": {
+  "submodel1": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "region",
+   "props": {
+    "dimensions": "region"
+   }
+  },
+  "submodel2": {
+   "kind": "fixed-membership",
+   "parent": "submodel1",
+   "label": "class",
+   "props": {
+    "dimensions": "2"
+   }
+  },
+  "submodel3": {
+   "kind": "single",
+   "parent": null,
+   "label": "transfer",
+   "props": {}
+  }
+ },
+ "layout": {
+  "arcs": {},
+  "submodel1": {
+   "x": 420,
+   "y": 280,
+   "w": 520,
+   "h": 380
+  },
+  "node1": {
+   "x": 220,
+   "y": 130
+  },
+  "submodel2": {
+   "x": 450,
+   "y": 270,
+   "w": 320,
+   "h": 210
+  },
+  "node2": {
+   "x": 360,
+   "y": 220
+  },
+  "node3": {
+   "x": 450,
+   "y": 220
+  },
+  "node4": {
+   "x": 470,
+   "y": 300
+  },
+  "node5": {
+   "x": 360,
+   "y": 340
+  },
+  "node7": {
+   "x": 340,
+   "y": 300
+  },
+  "node8": {
+   "x": 250,
+   "y": 430
+  },
+  "submodel3": {
+   "x": 450,
+   "y": 600,
+   "w": 420,
+   "h": 140
+  },
+  "node9": {
+   "x": 320,
+   "y": 580
+  },
+  "node10": {
+   "x": 450,
+   "y": 620
+  },
+  "node11": {
+   "x": 580,
+   "y": 580
+  },
+  "node12": {
+   "x": 820,
+   "y": 100
+  }
+ },
+ "props": {
+  "enumTypes": "region: P, Q, R"
+ },
+ "metadata": {
+  "title": "Pattern: a population nested in a place, with movement between places",
+  "description": "Each region (enumerated type region: P, Q, R) contains its population as a nested fixed-membership submodel of two classes. A self-association of the NESTED submodel, transfer, links class 1 in any region to class 2 in any region: 80% stay in their own region, 10% go to each other. Class 1 is refilled with 5 each step. numbers(t+1) = numbers_next, by a flow numbers_next - numbers.",
+  "keywords": [
+   "pattern"
+  ]
+ },
+ "presentation": {
+  "run": {
+   "runLength": 2,
+   "logEach": 1,
+   "timeStep": "1"
+  }
+ }
+}

@@ -1,0 +1,91 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "limit-double-bracket-sum",
+ "name": "Known limit: summing a doubly nested value in one step",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "x",
+   "props": {
+    "value": "index(1)",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": null,
+   "label": "total",
+   "props": {
+    "value": "sum([[x]])",
+    "units": ""
+   }
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node2",
+   "alias": "x"
+  }
+ },
+ "submodels": {
+  "submodel1": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "outer",
+   "props": {
+    "dimensions": "3"
+   }
+  },
+  "submodel2": {
+   "kind": "fixed-membership",
+   "parent": "submodel1",
+   "label": "inner",
+   "props": {
+    "dimensions": "2"
+   }
+  }
+ },
+ "layout": {
+  "arcs": {},
+  "submodel1": {
+   "x": 350,
+   "y": 250,
+   "w": 400,
+   "h": 300
+  },
+  "submodel2": {
+   "x": 370,
+   "y": 260,
+   "w": 220,
+   "h": 160
+  },
+  "node1": {
+   "x": 370,
+   "y": 260
+  },
+  "node2": {
+   "x": 680,
+   "y": 250
+  }
+ },
+ "metadata": {
+  "title": "Known limit: summing a doubly nested value in one step",
+  "description": "sum([[x]]) of a value two fixed-membership submodels deep is accepted by the app but its C++ does not compile. Sum in two steps: a variable sum([x]) in the outer submodel, then sum([that]) at the top. This model must FAIL until the engine handles it.",
+  "keywords": [
+   "pattern"
+  ]
+ },
+ "presentation": {
+  "run": {
+   "runLength": 3,
+   "logEach": 1,
+   "timeStep": "1"
+  }
+ }
+}

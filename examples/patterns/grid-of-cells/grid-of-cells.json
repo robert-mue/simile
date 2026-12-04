@@ -1,0 +1,153 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "grid-of-cells",
+ "name": "Pattern: a grid of cells",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "variable",
+   "parent": null,
+   "label": "n_cols",
+   "props": {
+    "paramKind": "fixed",
+    "value": "4",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "row",
+   "props": {
+    "value": "floor((index(1)-1)/n_cols) + 1",
+    "units": ""
+   }
+  },
+  "node3": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "col",
+   "props": {
+    "value": "fmod(index(1)-1, n_cols) + 1",
+    "units": ""
+   }
+  },
+  "node4": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "value",
+   "props": {
+    "value": "10*row + col",
+    "units": ""
+   }
+  },
+  "node5": {
+   "type": "variable",
+   "parent": null,
+   "label": "total",
+   "props": {
+    "value": "sum([value])",
+    "units": ""
+   }
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node2",
+   "alias": "n_cols"
+  },
+  "arc2": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node3",
+   "alias": "n_cols"
+  },
+  "arc3": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node4",
+   "alias": "col"
+  },
+  "arc4": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node4",
+   "alias": "row"
+  },
+  "arc5": {
+   "type": "influence",
+   "props": {},
+   "from": "node4",
+   "to": "node5",
+   "alias": "value"
+  }
+ },
+ "submodels": {
+  "submodel1": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "cell",
+   "props": {
+    "dimensions": "12"
+   }
+  }
+ },
+ "layout": {
+  "arcs": {},
+  "node1": {
+   "x": 90,
+   "y": 60
+  },
+  "submodel1": {
+   "x": 330,
+   "y": 230,
+   "w": 300,
+   "h": 200
+  },
+  "node2": {
+   "x": 240,
+   "y": 190
+  },
+  "node3": {
+   "x": 330,
+   "y": 190
+  },
+  "node4": {
+   "x": 420,
+   "y": 270
+  },
+  "node5": {
+   "x": 600,
+   "y": 230
+  }
+ },
+ "metadata": {
+  "title": "Pattern: a grid of cells",
+  "description": "One fixed-membership submodel whose instances are the cells of a 3 x 4 grid; each cell works out its own row and col from index(1). value = 10*row + col; total adds every cell.",
+  "keywords": [
+   "pattern"
+  ]
+ },
+ "presentation": {
+  "run": {
+   "runLength": 3,
+   "logEach": 1,
+   "timeStep": "1"
+  },
+  "displays": [
+   {
+    "widget": "plotter",
+    "variables": [
+     "node5"
+    ]
+   }
+  ]
+ }
+}

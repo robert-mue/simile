@@ -1,0 +1,150 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "polygon-geometry",
+ "name": "Pattern: polygons carried in the model",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "density",
+   "props": {
+    "value": "element([3.0, 7.0], index(1))",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "polygon_region",
+   "props": {
+    "value": "element([1, 1, 1, 1, 2, 2, 2, 2], index(1))",
+    "units": ""
+   }
+  },
+  "node3": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "x",
+   "props": {
+    "value": "element([0, 1, 1, 0, 1, 2, 2, 1], index(1))",
+    "units": ""
+   }
+  },
+  "node4": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "y",
+   "props": {
+    "value": "element([0, 0, 1, 1, 0, 0, 1, 1], index(1))",
+    "units": ""
+   }
+  },
+  "node5": {
+   "type": "variable",
+   "parent": null,
+   "label": "sum_x",
+   "props": {
+    "value": "sum([x])",
+    "units": ""
+   }
+  },
+  "node6": {
+   "type": "variable",
+   "parent": null,
+   "label": "total_density",
+   "props": {
+    "value": "sum([density])",
+    "units": ""
+   }
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node5",
+   "alias": "x"
+  },
+  "arc2": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node6",
+   "alias": "density"
+  }
+ },
+ "submodels": {
+  "submodel1": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "region",
+   "props": {
+    "dimensions": "2"
+   }
+  },
+  "submodel2": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "vertex",
+   "props": {
+    "dimensions": "8"
+   }
+  }
+ },
+ "layout": {
+  "arcs": {},
+  "submodel1": {
+   "x": 180,
+   "y": 230,
+   "w": 220,
+   "h": 160
+  },
+  "node1": {
+   "x": 180,
+   "y": 230
+  },
+  "submodel2": {
+   "x": 480,
+   "y": 230,
+   "w": 260,
+   "h": 160
+  },
+  "node2": {
+   "x": 410,
+   "y": 200
+  },
+  "node3": {
+   "x": 490,
+   "y": 200
+  },
+  "node4": {
+   "x": 560,
+   "y": 260
+  },
+  "node5": {
+   "x": 720,
+   "y": 200
+  },
+  "node6": {
+   "x": 720,
+   "y": 280
+  }
+ },
+ "metadata": {
+  "title": "Pattern: polygons carried in the model",
+  "description": "Two square regions, and their outlines as a fixed-membership submodel of vertices, each with the region it belongs to and x, y, in order round the polygon. A polygon-map display can draw any variable of region on them; the model needs no separate geometry file.",
+  "keywords": [
+   "pattern"
+  ]
+ },
+ "presentation": {
+  "run": {
+   "runLength": 3,
+   "logEach": 1,
+   "timeStep": "1"
+  }
+ }
+}

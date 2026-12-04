@@ -1,0 +1,170 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "event-memory",
+ "name": "Pattern: remembering a value at an event",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "variable",
+   "parent": null,
+   "label": "level",
+   "props": {
+    "value": "10*time()",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": null,
+   "label": "event_time",
+   "props": {
+    "paramKind": "fixed",
+    "value": "3",
+    "units": ""
+   }
+  },
+  "node3": {
+   "type": "stock",
+   "parent": null,
+   "label": "remembered",
+   "props": {
+    "initial": "0",
+    "units": ""
+   }
+  },
+  "node4": {
+   "type": "variable",
+   "parent": null,
+   "label": "happening",
+   "props": {
+    "value": "if time() == event_time then 1 else 0",
+    "units": ""
+   }
+  },
+  "node5": {
+   "type": "valve",
+   "parent": null,
+   "label": "record",
+   "props": {
+    "rate": "if happening == 1 then (level - remembered)/dt() else 0.0",
+    "units": ""
+   }
+  },
+  "node6": {
+   "type": "cloud",
+   "parent": null,
+   "label": "",
+   "props": {}
+  },
+  "node7": {
+   "type": "variable",
+   "parent": null,
+   "label": "remembered_now",
+   "props": {
+    "value": "if happening == 1 then level else remembered",
+    "units": ""
+   }
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "flow",
+   "props": {},
+   "from": "node6",
+   "to": "node3",
+   "valve": "node5"
+  },
+  "arc2": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node4",
+   "alias": "event_time"
+  },
+  "arc3": {
+   "type": "influence",
+   "props": {},
+   "from": "node4",
+   "to": "node5",
+   "alias": "happening"
+  },
+  "arc4": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node5",
+   "alias": "level"
+  },
+  "arc5": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node5",
+   "alias": "remembered"
+  },
+  "arc6": {
+   "type": "influence",
+   "props": {},
+   "from": "node4",
+   "to": "node7",
+   "alias": "happening"
+  },
+  "arc7": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node7",
+   "alias": "level"
+  },
+  "arc8": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node7",
+   "alias": "remembered"
+  }
+ },
+ "submodels": {},
+ "layout": {
+  "arcs": {},
+  "node1": {
+   "x": 150,
+   "y": 120
+  },
+  "node2": {
+   "x": 150,
+   "y": 300
+  },
+  "node3": {
+   "x": 400,
+   "y": 200
+  },
+  "node4": {
+   "x": 250,
+   "y": 300
+  },
+  "node6": {
+   "x": 270,
+   "y": 200
+  },
+  "node7": {
+   "x": 560,
+   "y": 300
+  }
+ },
+ "metadata": {
+  "title": "Pattern: remembering a value at an event",
+  "description": "A value captured when something happens (here: level at time 3) and held afterwards is a stock with a flow that jumps it to the new value in one step - (new - old)/dt() at the event, 0 otherwise - and a variable that uses the new value already in the event step.",
+  "keywords": [
+   "pattern"
+  ]
+ },
+ "presentation": {
+  "run": {
+   "runLength": 6,
+   "logEach": 1,
+   "timeStep": "1"
+  }
+ }
+}

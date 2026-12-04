@@ -1,0 +1,12 @@
+{
+ "expect": "pass",
+ "values": {
+  "sum_x": {
+   "1": 8
+  },
+  "total_density": {
+   "1": 10
+  }
+ },
+ "working": "x: 0+1+1+0 + 1+2+2+1 = 8; density 3 + 7 = 10"
+}

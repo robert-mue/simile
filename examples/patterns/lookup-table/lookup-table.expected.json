@@ -1,0 +1,9 @@
+{
+ "expect": "pass",
+ "values": {
+  "total_rate": {
+   "1": 3.7
+  }
+ },
+ "working": "sites are marsh, mangrove, seagrass, mangrove: 0.5 + 1.5 + 0.2 + 1.5 = 3.7"
+}

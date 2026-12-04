@@ -1,0 +1,5 @@
+{
+ "expect": "fail",
+ "fails_with": "could not make C++",
+ "why": "!= is listed in the reference but does not build; use not (a == b), or > / <."
+}

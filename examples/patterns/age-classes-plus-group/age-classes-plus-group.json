@@ -1,0 +1,229 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "age-classes-plus-group",
+ "name": "Pattern: age classes with a plus group",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "variable",
+   "parent": null,
+   "label": "s",
+   "props": {
+    "paramKind": "variable",
+    "value": "0.5",
+    "min": "0",
+    "max": "1",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": null,
+   "label": "recruits",
+   "props": {
+    "paramKind": "fixed",
+    "value": "100",
+    "units": ""
+   }
+  },
+  "node3": {
+   "type": "variable",
+   "parent": null,
+   "label": "n_classes",
+   "props": {
+    "paramKind": "fixed",
+    "value": "3",
+    "units": ""
+   }
+  },
+  "node4": {
+   "type": "variable",
+   "parent": null,
+   "label": "numbers_all",
+   "props": {
+    "value": "[numbers]",
+    "units": "array(1,3)"
+   }
+  },
+  "node5": {
+   "type": "stock",
+   "parent": "submodel1",
+   "label": "numbers",
+   "props": {
+    "initial": "0",
+    "units": ""
+   }
+  },
+  "node6": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "numbers_next",
+   "props": {
+    "value": "if index(1) == 1 then recruits elseif index(1) < n_classes then s*element([numbers_all], index(1)-1) else s*element([numbers_all], index(1)-1) + s*numbers",
+    "units": ""
+   }
+  },
+  "node7": {
+   "type": "valve",
+   "parent": "submodel1",
+   "label": "update",
+   "props": {
+    "rate": "numbers_next - numbers",
+    "units": ""
+   }
+  },
+  "node8": {
+   "type": "cloud",
+   "parent": "submodel1",
+   "label": "",
+   "props": {}
+  },
+  "node9": {
+   "type": "variable",
+   "parent": null,
+   "label": "total",
+   "props": {
+    "value": "sum([numbers])",
+    "units": ""
+   }
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "flow",
+   "props": {},
+   "from": "node8",
+   "to": "node5",
+   "valve": "node7"
+  },
+  "arc2": {
+   "type": "influence",
+   "props": {},
+   "from": "node5",
+   "to": "node4",
+   "alias": "numbers"
+  },
+  "arc3": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node6",
+   "alias": "n_classes"
+  },
+  "arc4": {
+   "type": "influence",
+   "props": {},
+   "from": "node5",
+   "to": "node6",
+   "alias": "numbers"
+  },
+  "arc5": {
+   "type": "influence",
+   "props": {},
+   "from": "node4",
+   "to": "node6",
+   "alias": "numbers_all"
+  },
+  "arc6": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node6",
+   "alias": "recruits"
+  },
+  "arc7": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node6",
+   "alias": "s"
+  },
+  "arc8": {
+   "type": "influence",
+   "props": {},
+   "from": "node5",
+   "to": "node7",
+   "alias": "numbers"
+  },
+  "arc9": {
+   "type": "influence",
+   "props": {},
+   "from": "node6",
+   "to": "node7",
+   "alias": "numbers_next"
+  },
+  "arc10": {
+   "type": "influence",
+   "props": {},
+   "from": "node5",
+   "to": "node9",
+   "alias": "numbers"
+  }
+ },
+ "submodels": {
+  "submodel1": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "age_class",
+   "props": {
+    "dimensions": "3"
+   }
+  }
+ },
+ "layout": {
+  "arcs": {},
+  "node1": {
+   "x": 120,
+   "y": 60
+  },
+  "node2": {
+   "x": 220,
+   "y": 60
+  },
+  "node3": {
+   "x": 320,
+   "y": 60
+  },
+  "node4": {
+   "x": 650,
+   "y": 150
+  },
+  "submodel1": {
+   "x": 380,
+   "y": 290,
+   "w": 340,
+   "h": 220
+  },
+  "node5": {
+   "x": 420,
+   "y": 290
+  },
+  "node6": {
+   "x": 300,
+   "y": 360
+  },
+  "node8": {
+   "x": 290,
+   "y": 290
+  },
+  "node9": {
+   "x": 650,
+   "y": 300
+  }
+ },
+ "metadata": {
+  "title": "Pattern: age classes with a plus group",
+  "description": "A fixed-membership submodel of 3 age classes, updated as a difference equation. Class 1 gets 100 recruits a year; class a gets survivors of class a-1; the last class (plus group) also keeps its own survivors. Each class reads the others through the top-level array numbers_all = [numbers] (units \"array(1,3)\").",
+  "keywords": [
+   "pattern"
+  ]
+ },
+ "presentation": {
+  "run": {
+   "runLength": 60,
+   "logEach": 1,
+   "timeStep": "1"
+  }
+ }
+}

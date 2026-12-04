@@ -1,0 +1,10 @@
+{
+ "expect": "pass",
+ "values": {
+  "total": {
+   "1": 78,
+   "2": 30
+  }
+ },
+ "working": "start: class 1 = 11, 21, 31; class 2 = 12, 22, 32. Year 1: class 1 = 5 each (15); class 2 in P = 0.8*11 + 0.1*(21+31) = 14, Q = 0.8*21 + 0.1*(11+31) = 21, R = 0.8*31 + 0.1*(11+21) = 28: total 78. Year 2: class 1 = 15, class 2 = 5*(0.8+0.1+0.1) each = 15: total 30."
+}

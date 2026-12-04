@@ -1,0 +1,134 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "lookup-table",
+ "name": "Pattern: a lookup table sized by an enumerated type",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "rate",
+   "props": {
+    "value": "element([0.5, 1.5, 0.2], as_number(index(1)))",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "habitat_code",
+   "props": {
+    "value": "element([1, 2, 3, 2], index(1))",
+    "units": ""
+   }
+  },
+  "node3": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "site_rate",
+   "props": {
+    "value": "element([rate], habitat_code)",
+    "units": ""
+   }
+  },
+  "node4": {
+   "type": "variable",
+   "parent": null,
+   "label": "total_rate",
+   "props": {
+    "value": "sum([site_rate])",
+    "units": ""
+   }
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node3",
+   "alias": "habitat_code"
+  },
+  "arc2": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node3",
+   "alias": "rate"
+  },
+  "arc3": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node4",
+   "alias": "site_rate"
+  }
+ },
+ "submodels": {
+  "submodel1": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "habitat_class",
+   "props": {
+    "dimensions": "habitat"
+   }
+  },
+  "submodel2": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "site",
+   "props": {
+    "dimensions": "4"
+   }
+  }
+ },
+ "layout": {
+  "arcs": {},
+  "submodel1": {
+   "x": 170,
+   "y": 230,
+   "w": 220,
+   "h": 160
+  },
+  "node1": {
+   "x": 170,
+   "y": 230
+  },
+  "submodel2": {
+   "x": 480,
+   "y": 230,
+   "w": 260,
+   "h": 160
+  },
+  "node2": {
+   "x": 420,
+   "y": 200
+  },
+  "node3": {
+   "x": 520,
+   "y": 260
+  },
+  "node4": {
+   "x": 720,
+   "y": 230
+  }
+ },
+ "props": {
+  "enumTypes": "habitat: marsh, mangrove, seagrass"
+ },
+ "metadata": {
+  "title": "Pattern: a lookup table sized by an enumerated type",
+  "description": "The submodel habitat_class has one instance per member of the enumerated type habitat (marsh, mangrove, seagrass) and holds a rate for each. Four sites, each of one habitat, read their rate from it as an array: element([rate], habitat_code).",
+  "keywords": [
+   "pattern"
+  ]
+ },
+ "presentation": {
+  "run": {
+   "runLength": 3,
+   "logEach": 1,
+   "timeStep": "1"
+  }
+ }
+}

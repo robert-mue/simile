@@ -1,0 +1,174 @@
+{
+ "format": 3,
+ "schema": "simile-v1",
+ "id": "sibling-array",
+ "name": "Pattern: an instance reading its sibling instances' values",
+ "enums": {},
+ "nodes": {
+  "node1": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "region_id",
+   "props": {
+    "value": "as_number(index(1))",
+    "units": ""
+   }
+  },
+  "node2": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "s",
+   "props": {
+    "value": "0.1*region_id + 0.01*index(1)",
+    "units": ""
+   }
+  },
+  "node3": {
+   "type": "variable",
+   "parent": "submodel2",
+   "label": "survival_to_here",
+   "props": {
+    "value": "(if index(1) > 1 then element([s_by_age], 1) else 1.0) * (if index(1) > 2 then element([s_by_age], 2) else 1.0)",
+    "units": ""
+   }
+  },
+  "node4": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "s_by_age",
+   "props": {
+    "value": "[s]",
+    "units": "array(1,3)"
+   }
+  },
+  "node5": {
+   "type": "variable",
+   "parent": "submodel1",
+   "label": "region_total",
+   "props": {
+    "value": "sum([survival_to_here])",
+    "units": ""
+   }
+  },
+  "node6": {
+   "type": "variable",
+   "parent": null,
+   "label": "total",
+   "props": {
+    "value": "sum([region_total])",
+    "units": ""
+   }
+  }
+ },
+ "arcs": {
+  "arc1": {
+   "type": "influence",
+   "props": {},
+   "from": "node1",
+   "to": "node2",
+   "alias": "region_id"
+  },
+  "arc2": {
+   "type": "influence",
+   "props": {},
+   "from": "node4",
+   "to": "node3",
+   "alias": "s_by_age"
+  },
+  "arc3": {
+   "type": "influence",
+   "props": {},
+   "from": "node2",
+   "to": "node4",
+   "alias": "s"
+  },
+  "arc4": {
+   "type": "influence",
+   "props": {},
+   "from": "node3",
+   "to": "node5",
+   "alias": "survival_to_here"
+  },
+  "arc5": {
+   "type": "influence",
+   "props": {},
+   "from": "node5",
+   "to": "node6",
+   "alias": "region_total"
+  }
+ },
+ "submodels": {
+  "submodel1": {
+   "kind": "fixed-membership",
+   "parent": null,
+   "label": "region",
+   "props": {
+    "dimensions": "region"
+   }
+  },
+  "submodel2": {
+   "kind": "fixed-membership",
+   "parent": "submodel1",
+   "label": "class",
+   "props": {
+    "dimensions": "3"
+   }
+  }
+ },
+ "layout": {
+  "arcs": {},
+  "submodel1": {
+   "x": 400,
+   "y": 280,
+   "w": 520,
+   "h": 380
+  },
+  "node1": {
+   "x": 220,
+   "y": 130
+  },
+  "submodel2": {
+   "x": 440,
+   "y": 300,
+   "w": 320,
+   "h": 220
+  },
+  "node2": {
+   "x": 360,
+   "y": 250
+  },
+  "node3": {
+   "x": 480,
+   "y": 340
+  },
+  "node4": {
+   "x": 220,
+   "y": 250
+  },
+  "node5": {
+   "x": 220,
+   "y": 420
+  },
+  "node6": {
+   "x": 800,
+   "y": 100
+  }
+ },
+ "props": {
+  "enumTypes": "region: P, Q, R"
+ },
+ "metadata": {
+  "title": "Pattern: an instance reading its sibling instances' values",
+  "description": "Inside a nested fixed-membership submodel, each instance needs values of the OTHER instances of the same submodel (here: the product of the survival of all younger classes). The parent collects them as an array, s_by_age = [s] with units \"array(1,3)\", and each instance reads element([s_by_age], k).",
+  "keywords": [
+   "pattern"
+  ]
+ },
+ "presentation": {
+  "run": {
+   "runLength": 3,
+   "logEach": 1,
+   "timeStep": "1"
+  }
+ }
+}

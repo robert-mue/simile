@@ -1,0 +1,16 @@
+{
+ "expect": "pass",
+ "values": {
+  "remembered": {
+   "3": 0,
+   "4": 30,
+   "6": 30
+  },
+  "remembered_now": {
+   "2": 0,
+   "3": 30,
+   "6": 30
+  }
+ },
+ "working": "level = 10t; at t = 3 the flow is (30 - 0)/1, so the stock is 30 from t = 4; remembered_now is 30 from t = 3"
+}

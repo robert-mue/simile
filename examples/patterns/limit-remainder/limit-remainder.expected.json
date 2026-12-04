@@ -1,0 +1,5 @@
+{
+ "expect": "fail",
+ "fails_with": "could not make C++",
+ "why": "% (remainder) is listed in the reference but does not build; use fmod(a, b)."
+}
