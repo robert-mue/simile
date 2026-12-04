@@ -22,6 +22,10 @@ generator or the model-file format.
 | [age-classes-plus-group](age-classes-plus-group/age-classes-plus-group.md) | cohorts age one class a step, and the last class accumulates | sim11 |
 | [polygon-geometry](polygon-geometry/polygon-geometry.md) | regions should be drawn as a map from the model alone | sim11 (subregion outlines) |
 
+Two added display widgets go with these patterns, in `examples/widgets/`:
+`cell-map.js` (grid-of-cells) and `polygon-map.js` (polygon-geometry). Add
+one with Widgets ▸ Add a widget….
+
 ## Known limits
 
 These models must **fail**. Each records something the model-file
