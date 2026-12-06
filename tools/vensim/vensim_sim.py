@@ -2,6 +2,7 @@
 """An independent simulator for Vensim text models, to check conversions.
 
     python3 tools/vensim/vensim_sim.py model.mdl          # values at FINAL TIME, as JSON
+    python3 tools/vensim/vensim_sim.py model.mdl --every 1   # and every 1 time unit, '__series__'
 
 It reads the `.mdl`'s equations itself and runs them by Euler at the model's
 TIME STEP, with Vensim's meaning for each function — sharing nothing with
@@ -12,7 +13,8 @@ output are the converted model's (`label_of`), so the two can be compared
 name by name (tools/vensim/compare.py).
 
 Supported: INTEG; SMOOTH, SMOOTHI, SMOOTH3, SMOOTH3I, DELAY1, DELAY1I,
-DELAY3, DELAY3I (their stock definitions); lookups and WITH LOOKUP (linear,
+DELAY3, DELAY3I (their stock definitions); DELAY N (a material delay:
+stage contents); RANDOM PINK NOISE only with a standard deviation of 0; lookups and WITH LOOKUP (linear,
 held at the ends); IF THEN ELSE, MIN, MAX, ABS, EXP, LN, LOG, SQRT, SIN,
 COS, TAN, ARCTAN, INTEGER, MODULO, RAMP, STEP, PULSE, PULSE TRAIN, XIDZ,
 ZIDZ, ACTIVE INITIAL; TIME, TIME STEP, INITIAL TIME, FINAL TIME, SAVEPER.
@@ -167,6 +169,17 @@ class Model:
             return 'LK(%r, %s)' % (k, self.args()[0])
         if call:
             a = self.args()
+            if k == 'delay n':
+                # A material delay of order n: stage contents, each starting
+                # at init*T/n and emptying at content/(T/n) into the next.
+                cell = len(self.cells)
+                self.cells.append({'order': None, 'n_expr': compile(a[3], '<n>', 'eval'),
+                                   'input': compile(a[0], '<in>', 'eval'),
+                                   'T': compile(a[1], '<T>', 'eval'),
+                                   'init': compile(a[2], '<init>', 'eval'), 'material': True})
+                return 'CELL(%d)' % cell
+            if k == 'random pink noise':
+                return 'PINK(%s)' % ', '.join(a)
             if k in STATEFUL:
                 order, given = STATEFUL[k]
                 cell = len(self.cells)
@@ -195,7 +208,10 @@ class Model:
         return 'V(%r)' % k
 
     # ---- running
-    def run(self):
+    def run(self, every=None):
+        """Values at FINAL TIME; with `every`, also every so many time units
+        from the start, as {label: [values]} under '__series__'."""
+        self.series = {} if every else None
         self.time = self.t0
         self.state = {}
         env = {
@@ -209,6 +225,7 @@ class Model:
             'STEP': lambda h, t: h if self.time >= t else 0.0,
             'PULSE': lambda s, w: 1.0 if s <= self.time < s + w else 0.0,
             'PULSE_TRAIN': lambda s, w, i, e: 1.0 if (s <= self.time <= e and math.fmod(self.time - s, i) < w) else 0.0,
+            'PINK': self.pink,
             'LK': self.lookup, 'V': self.value, 'CELL': self.cell,
             'CONTROL': lambda k: {'initial time': self.t0, 'final time': self.t1, 'saveper': self.dt}[k],
         }
@@ -224,16 +241,23 @@ class Model:
         self.state = {k: self.memo[k] for k in self.stocks}
         self.initialising = False
         steps = int(round((self.t1 - self.t0) / self.dt))
+        rec = int(round(every / self.dt)) if every else 0
         for n in range(steps):
             self.time = self.t0 + n * self.dt
             env['TIME'] = self.time
             self.memo = {}
+            if rec and n % rec == 0:
+                self.record()
             net = {k: self.ev(s['net']) for k, s in self.stocks.items()}
             dcell = {}
             for c, cell in enumerate(self.cells):
                 x = self.ev(cell['input'])
                 T = self.ev(cell['T']) / cell['order']
                 st = self.cellstate[c]
+                if cell.get('material'):
+                    out = [v / T for v in st]
+                    dcell[c] = [([x] + out[:-1])[j] - out[j] for j in range(cell['order'])]
+                    continue
                 prev = [x] + st[:-1]
                 dcell[c] = [(prev[j] - st[j]) / T for j in range(cell['order'])]
             for k in self.stocks:
@@ -251,7 +275,21 @@ class Model:
                 out[e['label']] = self.value(k)
             except ZeroDivisionError:
                 pass
+        if rec:
+            self.record()
+            out['__series__'] = self.series
         return out
+
+    def record(self):
+        self.series.setdefault('time', []).append(self.time)
+        for k, s in self.stocks.items():
+            self.series.setdefault(s['label'], []).append(self.state[k])
+        for k, e in self.eqs.items():
+            try:
+                v = self.value(k)
+            except ZeroDivisionError:
+                v = None
+            self.series.setdefault(e['label'], []).append(v)
 
     def ev(self, code):
         self.env['TIME'] = self.time
@@ -279,11 +317,24 @@ class Model:
         return self.memo[k]
 
     def cell(self, c):
+        cell = self.cells[c]
         if c not in self.cellstate:
-            cell = self.cells[c]
-            start = self.ev(cell['init'] if cell['init'] is not None else cell['input'])
-            self.cellstate[c] = [float(start)] * cell['order']
+            if cell.get('material'):
+                cell['order'] = int(round(self.ev(cell['n_expr'])))
+                each = self.ev(cell['T']) / cell['order']
+                self.cellstate[c] = [float(self.ev(cell['init'])) * each] * cell['order']
+            else:
+                start = self.ev(cell['init'] if cell['init'] is not None else cell['input'])
+                self.cellstate[c] = [float(start)] * cell['order']
+        if cell.get('material'):
+            return self.cellstate[c][-1] / (self.ev(cell['T']) / cell['order'])
         return self.cellstate[c][-1]
+
+    @staticmethod
+    def pink(mean, sd, *rest):
+        if sd != 0:
+            raise Unsupported('RANDOM PINK NOISE with noise')
+        return mean
 
     def lookup(self, name, x):
         xs, ys = self.lookups[name]
@@ -300,6 +351,7 @@ class Model:
 
 if __name__ == '__main__':
     try:
-        print(json.dumps(Model(sys.argv[1]).run()))
+        every = float(sys.argv[sys.argv.index('--every') + 1]) if '--every' in sys.argv else None
+        print(json.dumps(Model(sys.argv[1]).run(every)))
     except Unsupported as e:
         print(json.dumps({'unsupported': str(e)}))

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Convert a Vensim model (.mdl, text form) into a Simile model spec (.json).
 
-    python3 tools/vensim/mdl2json.py model.mdl [-o model.json]
+    python3 tools/vensim/mdl2json.py model.mdl [-o model.json] [--view-submodels]
+
+A model of several views has each view set out in an area of its own, in
+rows; with --view-submodels each is a single submodel named after the view.
 
 What it reads (Vensim's text format):
 
@@ -60,6 +63,30 @@ def read(path):
     return eqtext, sketch, after
 
 
+def split_equation(body):
+    """`name = rhs` (or `:=`, `==`) at the first sign outside a quoted name:
+    Earth4All's names hold `=` ("Price Index (1980=1)"). (lhs, where the
+    sign starts, rhs), or None."""
+    inq = False
+    for i, ch in enumerate(body):
+        if ch == '"':
+            inq = not inq
+        elif ch == '=' and not inq:
+            s = i - 1 if i and body[i - 1] == ':' else i
+            e = i + 2 if body[i + 1:i + 2] == '=' else i + 1
+            return body[:s], s, body[e:]
+    return None
+
+
+def suffixed(name, words):
+    """`<name> <words>` as a Vensim name: inside the quotes of a quoted one
+    (`"Social trust (1)" smoothed` is not a name; `"Social trust (1) smoothed"` is)."""
+    n = name.strip()
+    if n.endswith('"'):
+        return n[:-1] + ' ' + words + '"'
+    return n + ' ' + words
+
+
 def equations(eqtext):
     """[(lhs, rhs, units, comment)] in file order, the control group included."""
     out = []
@@ -76,12 +103,12 @@ def equations(eqtext):
         comment = parts[2].strip() if len(parts) > 2 else ''
         if body.startswith('*'):
             continue
-        m = re.match(r'^(.*?)\s*(:=|==|=)\s*(.*)$', body, re.S)
-        lk = re.match(r'^([^=(\[]+?)\s*\(\s*(\[.*|\(\s*[-+0-9.eE]+\s*,.*)\)\s*$', body, re.S)
-        if lk and (not m or m.start(2) > lk.end(1) + 3):
+        m = split_equation(body)
+        lk = re.match(r'^("[^"]*"|[^=(\["]+?)\s*\(\s*(\[.*|\(\s*[-+0-9.eE]+\s*,.*)\)\s*$', body, re.S)
+        if lk and (not m or m[1] > lk.end(1) + 3):
             out.append((lk.group(1).strip(), ('LOOKUP', lk.group(2)), units, comment))
         elif m:
-            out.append((m.group(1).strip(), m.group(3).strip(), units, comment))
+            out.append((m[0].strip(), m[2].strip(), units, comment))
         else:
             warn('could not read the equation: ' + body[:60])
     return out
@@ -353,7 +380,7 @@ def bow_through(a, z, p):
 
 # ---------------------------------------------------------------- converting
 
-def convert(path):
+def convert(path, view_submodels=False):
     eqtext, sketch, after = read(path)
     eqs = equations(eqtext)
     control = {}
@@ -473,7 +500,7 @@ def convert(path):
             call = r[m.start():i]
             if call.strip() == r.strip():
                 return r, helpers
-            h = '%s delay %d' % (l, len(helpers) + 1)
+            h = suffixed(l, 'delay %d' % (len(helpers) + 1))
             helpers.append((h, call))
             r = r[:m.start()] + h + r[i:]
     pulled = []
@@ -488,6 +515,63 @@ def convert(path):
             helper_names.add(norm(h))
         pulled.append((l, r2, u, c))
     model_eqs = pulled
+
+    # `x = DELAY N(input, time, start, order)`: Vensim's material delay of
+    # order n, as its n stages: stage k holds what is in transit there,
+    # starting at start*time/n, emptying at stage_k/(time/n) into stage k+1;
+    # x is what leaves the last (Earth4All's age cohorts, order 10). `order`
+    # must be a number, or a constant's name. The stages keep their own
+    # account beside any stocks the model draws (Vensim's do too).
+    consts = {norm(l): r.strip() for l, r, u, c in model_eqs
+              if not isinstance(r, tuple) and re.match(r'^\s*[-+]?[0-9.]+(?:[eE][-+]?\d+)?\s*$', r)}
+    # `RANDOM PINK NOISE(mean, sd, correlation time, seed)` whose sd is a
+    # constant 0 is its mean (Earth4All's sales noise, switched off). With
+    # noise it is not converted: Simile has no pink noise of the same kind.
+    quiet = []
+    for l, r, u, c in model_eqs:
+        m = None if isinstance(r, tuple) else re.match(
+            r'^\s*RANDOM\s+PINK\s+NOISE\s*\((.*)\)\s*$', r, re.S | re.I)
+        if m:
+            a = top_args(m.group(1))
+            if len(a) >= 2 and float(consts.get(norm(a[1]), a[1]) if re.match(
+                    r'^[-+0-9.eE]+$', consts.get(norm(a[1]), a[1]).strip()) else 1) == 0:
+                r = a[0]
+        quiet.append((l, r, u, c))
+    model_eqs = quiet
+
+    expanded = []
+    for l, r, u, c in model_eqs:
+        m = None if isinstance(r, tuple) else re.match(r'^\s*DELAY\s+N\s*\((.*)\)\s*$', r, re.S | re.I)
+        if not m:
+            expanded.append((l, r, u, c))
+            continue
+        a = top_args(m.group(1))
+        n = a[3].strip() if len(a) == 4 else ''
+        n = consts.get(norm(n), n)
+        try:
+            n = int(float(n))
+        except ValueError:
+            warn('%s: DELAY N needs a numeric order, not %s' % (l, a[3] if len(a) == 4 else '?'))
+            expanded.append((l, r, u, c))
+            continue
+        # Drawn as a conveyor: a flow into stage 1, one from each stage to
+        # the next, and one out of the last, in a row above x; each DELAY N
+        # a row further up.
+        inp, T, init = a[0], a[1], a[2]
+        each = '((%s)/%d)' % (T, n)
+        row = sum(1 for k2 in stage_of if k2.endswith(' stage 1'))
+        stages = [suffixed(l, 'stage %d' % k) for k in range(1, n + 1)]
+        outs = [suffixed(l, 'stage %d out' % k) for k in range(1, n + 1)]
+        first_in = suffixed(l, 'stage 1 in')
+        expanded.append((first_in, inp, u, ''))
+        prev = first_in
+        for k, (s, o) in enumerate(zip(stages, outs)):
+            expanded.append((s, 'INTEG(%s-%s, (%s)*%s)' % (prev, o, init, each), u, ''))
+            expanded.append((o, '%s/%s' % (s, each), u, ''))
+            stage_of[norm(s)] = (norm(l), (k - (n - 1) / 2) * 150, -240 - 170 * row)
+            prev = o
+        expanded.append((l, outs[-1], u, c))
+    model_eqs = expanded
 
     expanded = []
     for l, r, u, c in model_eqs:
@@ -507,13 +591,13 @@ def convert(path):
         inp, T, init = a
         st = l
         if norm(l) not in helper_names:
-            st = l + (' smoothed' if f.startswith('SMOOTH') else ' delayed')
+            st = suffixed(l, 'smoothed' if f.startswith('SMOOTH') else 'delayed')
             expanded.append((l, st, u, c))
             stage_of[norm(st)] = (norm(l), 0, -120)
         if f in ('DELAY1I', 'SMOOTHI'):
             expanded.append((st, 'INTEG((%s-%s)/(%s), %s)' % (inp, st, T, init), u, ''))
         else:
-            s1, s2 = l + ' stage 1', l + ' stage 2'
+            s1, s2 = suffixed(l, 'stage 1'), suffixed(l, 'stage 2')
             third = '((%s)/3)' % T
             expanded.append((s1, 'INTEG((%s-%s)/%s, %s)' % (inp, s1, third, init), u, ''))
             expanded.append((s2, 'INTEG((%s-%s)/%s, %s)' % (s1, s2, third, init), u, ''))
@@ -573,12 +657,20 @@ def convert(path):
     inflow, outflow = {}, {}     # flow norm -> stock norm
     net_flows = {}               # flow norm -> (stock norm, expression)
     for s, st in stocks.items():
-        terms = re.findall(r'^\s*([-+]?)\s*([^-+()*/]+?)\s*(?=[-+]|$)', st['net']) and \
-            re.findall(r'([-+]?)\s*([^-+]+)', st['net'])
+        # Quoted names first set aside: theirs may hold - / ( ) ("Births
+        # Mp/y", "Aged 0-20 years Mp"), which are not operators.
+        quoted = re.findall(r'"[^"]*"', st['net'])
+        bare = re.sub(r'"[^"]*"', lambda q, n=iter(range(len(quoted))): '\x00%d\x00' % next(n), st['net'])
+        back = lambda t: re.sub(r'\x00(\d+)\x00', lambda q: quoted[int(q.group(1))], t)
+        terms = re.findall(r'^\s*([-+]?)\s*([^-+()*/]+?)\s*(?=[-+]|$)', bare) and \
+            [(sg, back(t)) for sg, t in re.findall(r'([-+]?)\s*([^-+]+)', bare)]
         # Plain: a sum of names none of which is itself a stock (a stock made
         # from a DELAY1I can be another stock's inflow).
-        plain = not re.search(r'[()*/]', st['net']) and all(
-            norm(t) in names and norm(t) not in stocks for _, t in terms if norm(t))
+        # A name twice (Earth4All's CO2 in atmosphere adds CO2 from CH4 twice)
+        # is not plain either: one flow cannot enter a stock twice.
+        named = [norm(t) for _, t in terms if norm(t)]
+        plain = not re.search(r'[()*/]', bare) and len(set(named)) == len(named) and all(
+            k in names and k not in stocks for k in named)
         if plain:
             for sign, term in terms:
                 k = norm(term)
@@ -591,8 +683,25 @@ def convert(path):
             inflow.setdefault(k, []).append(s)
     flows = set(inflow) | set(outflow)
 
-    # The sketch.
-    recs = sketch_records(sketch)
+    # The sketch: one or more VIEWS, each `\\\---/// Sketch information…`,
+    # its name on a `*` line, numbering its records from 1 and placing them
+    # in its own coordinates. A record's id is made `<view>:<id>`. A name is
+    # drawn once where it is defined (flags field, bit 1) and as ghosts
+    # elsewhere; it takes its place from where it is defined.
+    view_texts = re.split(r'\\\\\\---///[^\n]*\n', sketch)
+    view_texts = [v for v in view_texts if re.search(r'^\d+,', v, re.M)] or [sketch]
+    view_names = []
+    recs = []
+    for vi, vt in enumerate(view_texts):
+        vm = re.search(r'^\*(.+)$', vt, re.M)
+        view_names.append(vm.group(1).strip() if vm else 'View %d' % (vi + 1))
+        for f, pts in sketch_records(vt):
+            f = list(f)
+            f[1] = '%d:%s' % (vi, f[1])
+            if f[0] == '1' and len(f) > 3:
+                f[2], f[3] = '%d:%s' % (vi, f[2]), '%d:%s' % (vi, f[3])
+            recs.append((f, pts))
+    view_of = lambda sid: int(sid.split(':')[0]) if sid else None
     pos, kind_at, valve_name = {}, {}, {}
     by_name = {}
     title = None
@@ -606,8 +715,9 @@ def convert(path):
                 valve_name[prev_valve] = norm(nm)
                 prev_valve = None
             k = norm(nm)
-            if k not in by_name:
-                by_name[k] = sid
+            defined = len(f) > 8 and f[8].strip().lstrip('-').isdigit() and int(f[8]) & 1
+            if k not in by_name or defined and not by_name[k][1]:
+                by_name[k] = (sid, defined)
             kind_at[sid] = 'var'
         elif t == '11':
             pos[f[1]] = (float(f[3]), float(f[4]))
@@ -631,6 +741,7 @@ def convert(path):
                 break
     if title == 'next':
         title = None
+    by_name = {k: v[0] for k, v in by_name.items()}
 
     pipes = {}        # valve id -> {'src': id, 'dst': id, 'src_pts': [...], 'dst_pts': [...]}
     arrows = []       # (from id, to id, point)
@@ -658,10 +769,13 @@ def convert(path):
         nodes[i] = dict({'parent': None, 'props': {}}, **n)
         return i
 
+    group = {}        # node id -> the view it is drawn in (its coordinates')
+
     def place(i, sid):
         if sid in pos:
             x, y = pos[sid]
             layout[i] = {'x': round(x * SCALE, 1), 'y': round(y * SCALE, 1)}
+            group[i] = view_of(sid)
 
     def arc(**a):
         aid[0] += 1
@@ -691,7 +805,13 @@ def convert(path):
         srcs, dsts = outflow.get(k, []), inflow.get(k, [])
         if len(srcs) > 1 or len(dsts) > 1:
             warn('flow %s leaves or enters more than one stock' % k)
-        valve_sid = next((v for v, n in valve_name.items() if n == k), None)
+        # Drawn in its stock's view (both its stocks', which must agree): a
+        # pipe drawn in another view is not used.
+        stock_ids = [ids[s] for s in dsts + srcs]
+        fg = group.get(stock_ids[0]) if stock_ids else None
+        if len(set(group.get(s) for s in stock_ids)) > 1:
+            warn('flow %s joins stocks drawn in different views' % k)
+        valve_sid = next((v for v, n in valve_name.items() if n == k and view_of(v) == fg), None)
         pipe = pipes.get(valve_sid, {})
 
         def end(stock_list, which):
@@ -699,7 +819,7 @@ def convert(path):
                 return ids[stock_list[0]]
             c = node(type='cloud', label='')
             sid = pipe.get(which)
-            if sid in pos:
+            if sid in pos and view_of(sid) == fg:
                 place(c, sid)
             else:
                 other = layout.get(ids[(dsts or srcs)[0]])
@@ -711,11 +831,13 @@ def convert(path):
                     unplaced_clouds.append((c, ids[(dsts or srcs)[0]], which))
                     return c
                 layout[c] = {'x': ox + (-150 if which == 'src' else 150), 'y': oy}
+                group[c] = fg
             return c
         a_end = end(srcs, 'src')
         z_end = end(dsts, 'dst')
         v = node(type='valve', label=names[k], props={'rate': '', 'units': ''})
         ids[k] = v
+        group[v] = fg
         fa = arc(type='flow', **{'from': a_end, 'to': z_end, 'valve': v})
         # Its bends: the corners of Vensim's two pipes, source to end.
         if valve_sid in pos and (pipe.get('src_pts') or pipe.get('dst_pts')):
@@ -787,6 +909,7 @@ def convert(path):
             g = at(ids[main]) if main in ids else None
             if k2 in ids and ids[k2] not in layout and g:
                 layout[ids[k2]] = {'x': g['x'] + dx, 'y': g['y'] + dy}
+                group[ids[k2]] = group.get(ids[main])
                 more = True
     # A stock's cloud far enough off that its valve's name (halfway) clears
     # the stock's.
@@ -794,7 +917,58 @@ def convert(path):
         if st in layout:
             g = layout[st]
             layout[c] = {'x': g['x'] + (-150 if which == 'src' else 150), 'y': g['y']}
+            group[c] = group.get(st)
             unplaced_clouds.remove((c, st, which))
+
+    # Several views: each one's contents moved to an area of its own, set out
+    # in rows in the order of the views, as a single submodel labelled with
+    # the view's name when asked (`--view-submodels`). A flow, its valve and
+    # its clouds go with its stock. One view: left exactly where it is.
+    subs = {}
+    if len(view_names) > 1:
+        for fa in arcs.values():
+            if fa.get('type') != 'flow':
+                continue
+            ends = [e for e in (fa['from'], fa['to']) if nodes[e]['type'] == 'stock']
+            g = group.get(ends[0]) if ends else None
+            for e in (fa['valve'], fa['from'], fa['to']):
+                group[e] = g
+        flow_of = {fa['valve']: (ai, fa) for ai, fa in arcs.items() if fa.get('type') == 'flow'}
+        margin, gap, row_width = 140, 260, 9000
+        x, y, row_h = 0.0, 0.0, 0.0
+        for vi, vname in enumerate(view_names):
+            members = [i for i, g in group.items() if g == vi and i in layout]
+            if not members:
+                continue
+            pts = [(layout[i]['x'], layout[i]['y']) for i in members]
+            for i in [i for i, g in group.items() if g == vi and i in flow_of]:
+                for p in layout['arcs'].get(flow_of[i][0], {}).get('points', []):
+                    pts.append((p['x'], p['y']))
+            x0b = min(p[0] for p in pts) - margin
+            y0b = min(p[1] for p in pts) - margin
+            w = max(p[0] for p in pts) + margin - x0b
+            h = max(p[1] for p in pts) + margin - y0b
+            if x > 0 and x + w > row_width:
+                x, y, row_h = 0.0, y + row_h + gap, 0.0
+            dx, dy = x - x0b, y - y0b
+            for i in members:
+                layout[i] = {'x': round(layout[i]['x'] + dx, 1), 'y': round(layout[i]['y'] + dy, 1)}
+            for i in [i for i, g in group.items() if g == vi and i in flow_of]:
+                for p in layout['arcs'].get(flow_of[i][0], {}).get('points', []):
+                    p['x'], p['y'] = round(p['x'] + dx, 1), round(p['y'] + dy, 1)
+            if view_submodels:
+                sid = 'submodel%d' % (len(subs) + 1)
+                subs[sid] = {'kind': 'single', 'parent': None, 'label': label_of(vname), 'props': {}}
+                layout[sid] = {'x': round(x + w / 2, 1), 'y': round(y + h / 2, 1),
+                               'w': round(w, 1), 'h': round(h, 1)}
+                for i, g in group.items():
+                    if g == vi:
+                        nodes[i]['parent'] = sid
+            x += w + gap
+            row_h = max(row_h, h)
+        placed = [g for i, g in layout.items() if i.startswith(('node', 'submodel')) and isinstance(g, dict)]
+        x0 = max(g['x'] + g.get('w', 0) / 2 for g in placed) + 300
+        y0 = min(g['y'] - g.get('h', 0) / 2 for g in placed)
     loose = [i for i, n in nodes.items() if i not in layout and n['type'] in ('stock', 'variable')]
     loose.sort(key=lambda i: (nodes[i]['type'] != 'stock', nodes[i]['label']))
     for j, i in enumerate(loose):
@@ -838,7 +1012,7 @@ def convert(path):
         'metadata': {'title': title or path.split('/')[-1].rsplit('.', 1)[0]},
         'props': {'comment': comment},
         'presentation': pres,
-        'enums': {}, 'submodels': {}, 'nodes': nodes, 'arcs': arcs, 'layout': layout,
+        'enums': {}, 'submodels': subs, 'nodes': nodes, 'arcs': arcs, 'layout': layout,
     }
     if not layout['labels']:
         del layout['labels']
@@ -848,10 +1022,12 @@ def convert(path):
 if __name__ == '__main__':
     args = sys.argv[1:]
     out = None
+    view_submodels = '--view-submodels' in args
+    args = [a for a in args if a != '--view-submodels']
     if '-o' in args:
         out = args[args.index('-o') + 1]
         args = args[:args.index('-o')]
-    spec = convert(args[0])
+    spec = convert(args[0], view_submodels)
     text = json.dumps(spec, indent=1, ensure_ascii=False)
     if out:
         open(out, 'w').write(text)

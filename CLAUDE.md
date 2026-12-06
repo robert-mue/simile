@@ -115,6 +115,17 @@ footing (`src/widgets/grid.js` is the first).
   the originals by `tools/vensim/vensim_sim.py`, an independent Vensim
   simulator, and `tools/vensim/compare.py` (the app's end values from
   model-file.py, name by name).
+  Added for **Earth4All** (2026-12-06; the model itself is in
+  models_from_others, `earth4all/`): quoted names holding `=`, `-`, `/`, `(`
+  (`split_equation`, `suffixed`, quotes set aside when a net inflow is
+  split into flows; a name twice in one net inflow keeps the lumped flow);
+  `DELAY N` (order a number or a constant) as its stages, drawn as a
+  conveyor in a row above x; `RANDOM PINK NOISE` with sd 0 as its mean;
+  SEVERAL VIEWS — ids made `<view>:<id>`, a name placed where it is defined
+  (flags bit 1), each view's contents in an area of its own, in rows, and
+  with `--view-submodels` a single submodel named after the view (a flow
+  goes with its stock). `vensim_sim.py` gained DELAY N (material: stage
+  contents) and `--every 1` (a series, `__series__`).
 - **A published model reproduced** (Robert, 2026-11-21: "in a year's time,
   will it be straightforward?"): `examples/papers/coral/` — the coral
   acclimation model of Raharinirina et al. 2022, its generator from the
