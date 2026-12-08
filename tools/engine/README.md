@@ -71,6 +71,7 @@ Checked 2026-12-08 on the 72 catalogue models (`.pl` to model spec to `.pl`
 to model spec: the same model, 7 refused as by `test/roundtrip.html`; only
 diagram positions moved, by at most 0.001), the example models and three
 large ones (Earth4All: 1074 nodes), and against `export-pl.js` (identical).
+Written up for Jasper, as a note on its own: `NOTE-command-line-converters.md`.
 
 `predator-prey.cpp.sample` and `trees.cpp.sample` are what Simile made of the
 two sample pages' models.
