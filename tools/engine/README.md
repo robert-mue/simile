@@ -57,6 +57,21 @@ system node; use emsdk's, `source ~/emsdk/emsdk_env.sh`):
 
     node tools/engine/export-pl.js pages/trees/trees.js /abs/trees.pl
 
+Between a model spec and Simile's own files, both ways, with the app's own
+converters (`src/export-simile.js`, `src/import-simile.js`; written 2026-12-08
+for adding import and export of model specs to original Simile):
+
+    node tools/engine/json2pl.js model.json model.pl     # or model.sml, or - for standard output
+    node tools/engine/pl2json.js model.pl model.json     # a .sml too: its model part is found by content
+
+`json2pl.js` refuses a model the exporter cannot convert faithfully, with
+the exporter's message; `pl2json.js` lists what the import could not carry
+across (renamed, inferred, ignored...), as the app's import report does.
+Checked 2026-12-08 on the 72 catalogue models (`.pl` to model spec to `.pl`
+to model spec: the same model, 7 refused as by `test/roundtrip.html`; only
+diagram positions moved, by at most 0.001), the example models and three
+large ones (Earth4All: 1074 nodes), and against `export-pl.js` (identical).
+
 `predator-prey.cpp.sample` and `trees.cpp.sample` are what Simile made of the
 two sample pages' models.
 

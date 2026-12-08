@@ -218,8 +218,9 @@ models get. Then:
 
 ## Traps
 
-- **The command-line exporter needs what the app's needs.** `export-pl.js`
-  and `compiled-file.js` load the app's scripts into node by name. When the
+- **The command-line exporter needs what the app's needs.** `export-pl.js`,
+  `compiled-file.js` and `load-converters.js` (for `json2pl.js` and
+  `pl2json.js`) load the app's scripts into node by name. When the
   exporter came to use the equation parser (2026-10-21) they broke, and with
   them `build-model.sh`, until 2026-11-05. If they fail with
   "Cannot read properties of undefined", add the missing script to their
