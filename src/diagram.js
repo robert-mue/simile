@@ -360,6 +360,7 @@
     return {
       out: a.slice(0, cutA),                 // leaving, innermost first
       into: b.slice(0, cutB).reverse(),      // entering, outermost first
+      common: common,                        // holding both ends (null: the top level)
     };
   };
 
@@ -706,7 +707,11 @@
       return p.roles.indexOf(roleId) >= 0;
     })[0] || null : null;
     var counted;
-    if (!pair) {
+    if (roleId === Diagram.ALL) {
+      // Simile's up_hierarchy, `all_x`: the value in EVERY instance of the
+      // submodel holding both ends, around what an ordinary name gets.
+      counted = [{ dims: Diagram.dimsOf(model, cross.common) }].concat(left);
+    } else if (!pair) {
       counted = left;
     } else if (!Diagram.isVariableSize(model, pair.assoc)) {
       // A FIXED-SIZE association (no condition, no population or record
@@ -823,16 +828,60 @@
   };
 
   Diagram.namesSuppliedBy = function (model, arcId) {
+    return Diagram.suppliedNames(model, arcId).map(function (x) { return x.name; });
+  };
+
+  /**
+   * The pseudo-role of Simile's "all instances" name (its `up_hierarchy`,
+   * `use(-1,up_hierarchy,…)`): `all_x`, the value in every instance of the
+   * submodel holding both ends of the influence — Jasper's GoMe_allin1,
+   * `element([[all_step_count]],nbr_id)` in a neighbour submodel inside the
+   * satellite `shape` (242 instances). Offered beside the ordinary name
+   * wherever that submodel has more than one instance and no association is
+   * crossed; `valueAt(model, arc, Diagram.ALL)` is what it delivers.
+   */
+  Diagram.ALL = '#all';
+
+  /** The "all instances" name of an influence, or '' where it has none. */
+  Diagram.allAliasFor = function (model, arcId) {
+    var arc = (model.arcs || {})[arcId];
+    if (!arc || arc.type !== 'influence') return '';
+    var to = arc.to;
+    var target = (model.nodes || {})[to];
+    if (target && (target.type === 'initialiser' || target.type === 'migrator') && target.parent) {
+      to = target.parent;
+    }
+    var cross = Diagram.crossings(model, arc.from, to);
+    if (!cross.common || Diagram.associationCrossings(model, cross).length) return '';
+    if (!Diagram.dimsOf(model, cross.common).length) return '';
+    var stored = String(arc.allAlias || '').trim();
+    if (stored) return stored;
+    var bare = Diagram.bareAlias(model, arc);
+    return bare ? 'all_' + bare : '';
+  };
+
+  /**
+   * Every name an influence supplies, each with the role it is for (a role
+   * arc id, `Diagram.ALL`, or null) and what it delivers (`valueAt`): one per
+   * role across an association, else the ordinary name and, where there is
+   * one, the "all instances" name. The one list for the checker, the
+   * exporter and the dialog.
+   */
+  Diagram.suppliedNames = function (model, arcId) {
     var arc = (model.arcs || {})[arcId];
     if (!arc || arc.type !== 'influence') return [];
-
     var roles = Diagram.rolesCrossedBy(model, arcId);
     if (roles.length) {
-      return roles.map(function (r) { return Diagram.roleAliasFor(model, arcId, r); })
-        .filter(function (n) { return n !== ''; });
+      return roles.map(function (r) {
+        return { name: Diagram.roleAliasFor(model, arcId, r), role: r, value: Diagram.valueAt(model, arcId, r) };
+      }).filter(function (x) { return x.name !== ''; });
     }
+    var out = [];
     var bare = Diagram.bareAlias(model, arc);
-    return bare ? [bare] : [];
+    if (bare) out.push({ name: bare, role: null, value: Diagram.valueAt(model, arcId) });
+    var all = Diagram.allAliasFor(model, arcId);
+    if (all && all !== bare) out.push({ name: all, role: Diagram.ALL, value: Diagram.valueAt(model, arcId, Diagram.ALL) });
+    return out;
   };
 
   Diagram.prototype = {

@@ -164,7 +164,14 @@
   // rather than the `enterprise` we had inherited from an old demo file. That
   // field is the one a licence check would read, which is why it was worth
   // getting right rather than leaving as whatever we found.
-  var SOURCE_LINE = "source(program='Simile v7.4',version=11.4,edition=free,date=";
+  //
+  // Since 2026-12-09, 7.5: the app's engine is Simile 7.5.2, and a 7.4 file
+  // means something else there — Simile 7.5 gives every association with no
+  // condition one that is always true (`adjust_to_11_5`), so an association
+  // the app holds as fixed in size would be built as variable. The importer
+  // does the same for an older file (`adjustTo75`), so nothing changes
+  // meaning.
+  var SOURCE_LINE = "source(program='Simile v7.5',version=11.5,edition=free,date=";
 
   // The part that makes the build work. See the header.
   var PACKAGE_DESC = 'modelRunning 1 running_c 1\n';
@@ -181,11 +188,28 @@
    * files quote anything that is not `[a-z][a-zA-Z0-9_]*`, and double an
    * internal quote to escape it.
    */
+  /**
+   * A delivered value's units term (`Diagram.valueAt`), with the units the
+   * consumer takes it in where the arc says (`useUnits`, by name: Simile
+   * converts to them).
+   */
+  function inUnits(v, arc, name) {
+    var base = ((arc || {}).useUnits || {})[name];
+    if (!base) return v.term;
+    var term = base;
+    for (var i = v.dims.length - 1; i >= 0; i--) {
+      term = v.dims[i] === 'var' ? 'list(' + term + ')' : 'array(' + term + ',' + v.dims[i] + ')';
+    }
+    return term;
+  }
+
   function atom(s) {
     var t = String(s == null ? '' : s);
     if (/^[a-z][a-zA-Z0-9_]*$/.test(t)) return t;
-    // A line break is written `\n`: a quoted atom may not hold a real one.
-    return "'" + t.replace(/\\/g, '\\\\').replace(/'/g, "''").replace(/\n/g, '\\n') + "'";
+    // A line break is written `\n`, a tab `\t`: a quoted atom may hold
+    // neither (Jasper's GoMe_allin1 has tabs in its comments).
+    return "'" + t.replace(/\\/g, '\\\\').replace(/'/g, "''").replace(/\n/g, '\\n')
+      .replace(/\t/g, '\\t').replace(/\r/g, '\\r') + "'";
   }
 
   /**
@@ -384,6 +408,13 @@
       return f ? f.name : null;
     },
 
+    /** Does the equation of node `to` name `name` (as a whole word)? */
+    usesName: function (to, name) {
+      var n = (this.m.nodes || {})[to] || {};
+      var eq = String((n.props || {})[this.exprField(n.type)] || '');
+      return new RegExp('(^|[^A-Za-z0-9_])' + name.replace(/[^A-Za-z0-9_]/g, '\\$&') + '($|[^A-Za-z0-9_])').test(eq);
+    },
+
     /**
      * Refuse early and by name. A model that exports to something Simile loads
      * but misreads is far worse than one that will not export: the first is
@@ -458,9 +489,7 @@
         var eq = String((target.props || {})[self.exprField(target.type)] || '');
         var refs = eq ? Sienna.equation.references(eq) : [];
         var roles = D.rolesCrossedBy(m, id);
-        var supplied = roles.length
-          ? roles.map(function (r) { return { name: D.roleAliasFor(m, id, r), v: D.valueAt(m, id, r) }; })
-          : [{ name: D.bareAlias(m, a), v: D.valueAt(m, id) }];
+        var supplied = D.suppliedNames(m, id).map(function (x) { return { name: x.name, v: x.value }; });
         var written = function (x) { return x.v.open + x.name + x.v.close; };
         if (roles.length && refs.length && !supplied.some(function (x) {
           return refs.some(function (r) { return r.name === x.name; });
@@ -653,12 +682,7 @@
       Object.keys(m.arcs).forEach(function (id) {
         var a = m.arcs[id];
         if (a.type !== 'influence' || a.to !== to) return;
-        var roles = D.rolesCrossedBy(m, id);
-        if (roles.length) {
-          roles.forEach(function (r) { out.push({ name: D.roleAliasFor(m, id, r), open: D.valueAt(m, id, r).open }); });
-        } else {
-          out.push({ name: D.bareAlias(m, a), open: D.valueAt(m, id).open });
-        }
+        D.suppliedNames(m, id).forEach(function (x) { out.push({ name: x.name, open: x.value.open }); });
       });
       return (this._supplied[to] = out);
     },
@@ -822,7 +846,15 @@
 
       // A valve's function rides on its flow; `along` is where along the arc.
       var layout = n.type === 'valve' ? ['along=500'] : [];
-      out.push('node(' + fnId + ',function,[],' + list(props) + ',' + list(layout) + ').');
+      // A fragment function's submodel (`delayf`'s, Simile's Functions/
+      // Fragments) is a part of the function node itself, where Simile's
+      // editor put it, not of any submodel (`fragmentOf`, from the importer).
+      var frags = [];
+      var self = this;
+      Object.keys(this.m.submodels || {}).forEach(function (s) {
+        if (self.m.submodels[s].fragmentOf === id && self.vis[s]) frags.push(self.vis[s]);
+      });
+      out.push('node(' + fnId + ',function,' + list(frags) + ',' + list(props) + ',' + list(layout) + ').');
     },
 
     /** function → its own visible node: the pairing arc, which carries no role. */
@@ -1000,25 +1032,38 @@
       var roles = D.rolesCrossedBy(this.m, id);
       var destSub = this.parentOf(a.to);
       var role;
+      var enabled = null;            // Simile's enabled_roles: the up_hierarchy name switched on
       if (roles.length) {
         role = roles.map((r) => {
           var pr = D.crossingOfRole(this.m, id, r);
           var v = D.valueAt(this.m, id, r);
           var idx = this.refIndex(destSub, r);
+          var name = D.roleAliasFor(this.m, id, r);
           return 'use(' + (idx < 0 ? 0 : idx) + ',' + pr.dir + ',' + v.open
-            + atom(D.roleAliasFor(this.m, id, r)) + v.close + ',' + v.term + ')';
+            + atom(name) + v.close + ',' + inUnits(v, a, name) + ')';
         }).join(',');
       } else {
         var v = D.valueAt(this.m, id);
-        role = 'use(none,in_hierarchy,' + v.open + atom(D.bareAlias(this.m, a)) + v.close + ',' + v.term + ')';
+        var bareName = D.bareAlias(this.m, a);
+        role = 'use(none,in_hierarchy,' + v.open + atom(bareName) + v.close + ',' + inUnits(v, a, bareName) + ')';
+        // Simile's "all instances" name, written first as Simile writes it,
+        // and only where the consumer's equation uses it (no catalogue model
+        // does, so their files stay as they were).
+        var all = D.allAliasFor(this.m, id);
+        if (all && this.usesName(a.to, all)) {
+          var va = D.valueAt(this.m, id, D.ALL);
+          role = 'use(-1,up_hierarchy,' + va.open + atom(all) + va.close + ',' + inUnits(va, a, all) + '),' + role;
+          enabled = 'enabled_roles=[-1]';   // without it: bad_parameter
+        }
       }
 
       var last = simId('arc', ++this.arcN);
       this.arcLines.push('arc(' + last + ',' + cursor + ',' + this.targetOf(a.to)
         + ',influence,' + list([
-          'attached=[]', 'complete=true', 'name=' + atom('i' + (++this.infN)),
-          'role=[' + role + ']',
-        ]) + ',[]).');
+          'attached=[]', 'complete=true',
+        ].concat(enabled ? [enabled] : [], [
+          'name=' + atom('i' + (++this.infN)), 'role=[' + role + ']',
+        ])) + ',[]).');
       segs.push(last);
 
       // Pair each segment with the next, under the boundary between them.
@@ -1052,6 +1097,7 @@
       var kids = [];
 
       Object.keys(m.submodels || {}).forEach(function (id) {
+        if (m.submodels[id].fragmentOf) return;      // its function's part
         if (m.submodels[id].parent === subId) kids.push(self.vis[id]);
       });
       Object.keys(m.nodes).forEach(function (id) {
@@ -1152,7 +1198,7 @@
       // function is NOT a root — it belongs to its arc.
       var roots = [];
       Object.keys(m.submodels || {}).forEach(function (id) {
-        if (!m.submodels[id].parent) roots.push(self.vis[id]);
+        if (!m.submodels[id].parent && !m.submodels[id].fragmentOf) roots.push(self.vis[id]);
       });
       Object.keys(m.nodes).forEach(function (id) {
         if (self.parentOf(id)) return;
@@ -1245,7 +1291,11 @@
       var at = line.indexOf(':');
       if (at < 1) return '';
       var members = line.slice(at + 1).split(',').map(function (m) { return m.trim(); }).filter(Boolean);
-      return atom(line.slice(0, at).trim()) + '-[' + members.map(atom).join(',') + ']';
+      // A member that is a number is written as one (Jasper's Marine
+      // Environments, [3000,0,-43,…]): quoted, "3000" is not a member.
+      return atom(line.slice(0, at).trim()) + '-[' + members.map(function (x) {
+        return /^-?\d+(\.\d+)?$/.test(x) ? x : atom(x);
+      }).join(',') + ']';
     }).filter(Boolean);
     if (types.length) out.push('enum_types' + sep + '[' + types.join(',') + ']');
     return out;

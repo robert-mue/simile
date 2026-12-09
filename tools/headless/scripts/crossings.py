@@ -1,11 +1,12 @@
-# Crossing forms: for every influence in the catalogue and nkometou, what
+# Crossing forms: for every influence in the catalogue and nkometou (and any
+# .pl / .sml given in $CROSSINGS_EXTRA, space-separated), what
 # Simile's file says the consumer receives (the `use` term's units, e.g.
 # list(array(1,4))) against what our rule gives (Diagram.valueAt). Units'
 # base (1, int, boolean) is not compared, only the nesting and the sizes;
 # size(x) counts as x's number of instances. Prints a summary and every
 # kind of mismatch with an example. Over http (tools/serve.py).
 import json, glob, os
-files = sorted(glob.glob('/home/user/Projects/simile/reference/catalogue/*.pl')) + [os.path.expanduser('~/Projects/reference_models/nkometou/nkometou.pl')]
+files = sorted(glob.glob('/home/user/Projects/simile/reference/catalogue/*.pl')) + [os.path.expanduser('~/Projects/reference_models/nkometou/nkometou.pl')] + os.environ.get('CROSSINGS_EXTRA', '').split()
 await nav('http://localhost:8731/index.html?newuser=fresh'); await sleep(4)
 await ev(r"""window.__shape = function (term, model) {
   // 'list(array(1,4))' -> 'L A4'; base dropped; size(x) -> x's count
@@ -52,6 +53,12 @@ for f in files:
           const got = [...new Set(roles.map(rid => __shape(D.valueAt(m, u.arc, rid).term, m)))].sort();
           const wantSet = [...new Set(assoc.map(x => __shape(x.dim, m)))].sort();
           out.push([wantSet.join(' | '), got.join(' | '), assoc[0].dir + ' ' + assoc[0].alias + ' ' + assoc[0].dim]);
+        }
+        // Simile's "all instances" name (up_hierarchy): Diagram.ALL.
+        u.uses.filter(x => x.dir === 'up_hierarchy').forEach(x => {
+          out.push([__shape(x.dim, m), __shape(D.valueAt(m, u.arc, D.ALL).term, m), 'up_hierarchy ' + x.alias + ' ' + x.dim]);
+        });
+        if (assoc.length && roles.length) {
         } else if (hier.length) {
           out.push([__shape(hier[0].dim, m), __shape(D.valueAt(m, u.arc).term, m), 'in_hierarchy ' + hier[0].alias + ' ' + hier[0].dim]);
         }

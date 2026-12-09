@@ -338,8 +338,18 @@ membership: `sum([biomass])`.
 An association is a `single` submodel with a **role arc** to it from each
 submodel taking part (section 5.4), and **a condition** saying which
 pairings exist. It has one instance per pairing for which the condition is
-true. Always give it a condition: without one every possible pairing
-exists, and its values come out in a form that is hard to use.
+true. Give it a condition unless every pairing should exist.
+
+**Without a condition** (Simile 7.5 and later) the association has a
+fixed number of instances, one for every combination of its roles'
+instances, and its values are ARRAYS, not lists: out of it into one
+instance of a submodel taking part, a value is an array over the OTHER
+roles' instances, `[<label>_<role>]` (Jasper Taylor's GoMe_allin1,
+2026-12-09: `[Biomass_in]`, one per location, inside one trophic group).
+An association with a single role (a *satellite*) then gives each base
+instance a single value. A model file from Simile before 7.5 is read with
+a condition that is always true added to each such association, as
+Simile 7.5 does, so its meaning does not change.
 
 **Into the association**, a value from a submodel taking part arrives
 **once per role** that submodel plays, named `<label>_<role>`. The
@@ -392,6 +402,20 @@ equation uses it. **Into a flow means into its valve.** `to` must be
 something with an equation: a variable, a valve, a stock (for its initial
 value) or a population symbol. `alias` is the name the value has in that
 equation: always the source's `label`, without brackets.
+
+Three optional fields, mostly from models made in Simile:
+
+- `allAlias`: Simile's "all instances" name, where it is not
+  `all_<alias>`. Where the submodel holding both ends of the influence has
+  many instances (and no association is crossed), the influence also
+  supplies `all_<alias>`: the value in every instance of that submodel,
+  one bracket level more (`[[all_step_count]]` in GoMe_allin1).
+- `useUnits`: by name, the units the equation takes a value in, where
+  they differ from the source's own; Simile converts to them (`{"referring_Latitude": "rad"}`
+  for a latitude in `deg` used in `cos`).
+- A submodel's `fragmentOf`: the element whose equation uses a fragment
+  function (`delayf`), whose submodel Simile's editor made. It is kept
+  beside that element and written back as part of its equation.
 
 ### 5.3 Parameters
 

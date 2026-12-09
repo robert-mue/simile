@@ -142,21 +142,11 @@
     d.arcsAt(id).forEach(function (a) {
       var arc = d.get(a);
       if (!arc || arc.type !== 'influence' || arc.to !== id) return;
-      var model = d.model();
-      var roles = Sienna.Diagram.rolesCrossedBy(model, a);
       // Each with the brackets its value has where it arrives
-      // (`Diagram.valueAt`): `{x}` a list, `[x]` an array, `{[x]}` …
-      if (roles.length) {
-        roles.forEach(function (r) {
-          var name = Sienna.Diagram.roleAliasFor(model, a, r);
-          var v = Sienna.Diagram.valueAt(model, a, r);
-          if (name !== '') out.push({ name: name, arc: a, value: v });
-        });
-        return;
-      }
-      var v = Sienna.Diagram.valueAt(model, a);
-      d.namesSuppliedBy(a).forEach(function (name) {
-        out.push({ name: name, arc: a, value: v });
+      // (`Diagram.valueAt`): `{x}` a list, `[x]` an array, `{[x]}` …; one per
+      // role, or the ordinary name and the "all instances" one.
+      Sienna.Diagram.suppliedNames(d.model(), a).forEach(function (x) {
+        out.push({ name: x.name, arc: a, value: x.value });
       });
     });
     return out;

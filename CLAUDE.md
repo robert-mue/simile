@@ -268,7 +268,13 @@ footing (`src/widgets/grid.js` is the first).
   FIXED-SIZE association (no condition, no population or records behind a
   role) is Simile's `purge_size_cross_refs`: only the dimensions the role
   shares are dropped, the other roles' kept (Jasper's GoMe_allin1,
-  2026-12-09; his question 10 still to confirm it). The
+  2026-12-09; his question 10 still to confirm it). The exporter writes
+  Simile 7.5 files (version 11.5): a 7.4 file would have Simile add a
+  true condition to each such association (`adjust_to_11_5`), which the
+  importer now does for older files (`adjustTo75`). Simile's "all
+  instances" name, `all_x` (up_hierarchy), is the pseudo-role
+  `Diagram.ALL`; every name an influence supplies, with its value, is
+  `Diagram.suppliedNames`. The
   exporter writes it, the completeness check and the exporter's check
   hold equations to it, the dialog inserts it. Checked against every term
   Simile wrote: `tools/headless/scripts/crossings.py`.

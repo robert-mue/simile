@@ -519,6 +519,7 @@
       this.makeSubmodels();
       this.makeNodes();
       this.makeFlows();
+      this.placeFragments();
       this.makeRelations();
       this.makeInfluences();
       this.plainSizes();
@@ -543,9 +544,15 @@
           return 'size(' + (/^[0-9]/.test(safe) ? '_' + safe : safe) + ')';
         });
       };
+      var self = this;
       Object.keys(m.nodes).forEach(function (id) {
         var p = m.nodes[id].props;
         if (p && p.units) p.units = fix(p.units);
+        // In equations too (Jasper's `size('Marine Locations')`), and in
+        // Simile's own term where one is kept to be passed through.
+        var f = EXPR_FIELD[m.nodes[id].type];
+        if (p && f && p[f]) p[f] = fix(p[f]);
+        if (self.terms && self.terms[id] != null) self.terms[id] = fix(self.terms[id]);
       });
       Object.keys(m.submodels || {}).forEach(function (id) {
         var p = m.submodels[id].props;
@@ -720,7 +727,13 @@
         out[field] = strip(src.value);
         // Simile's own term, kept until build() decides whether the app can
         // read the equation (passThrough); never stored under this name.
-        Object.defineProperty(out, '__term', { value: String(src.value), enumerable: false });
+        // Outer brackets off: the exporter writes `value=(term)`, and kept
+        // they grew by one pair every round trip.
+        var term = String(src.value).trim();
+        while (term.charAt(0) === '(' && skip(term, 0) === term.length && term.slice(1, -1).trim()) {
+          term = term.slice(1, -1).trim();
+        }
+        Object.defineProperty(out, '__term', { value: term, enumerable: false });
       }
 
       // `units` is dropped when it is exactly what the exporter would have
@@ -832,6 +845,35 @@
         if (self.N[id].type !== 'submodel') return;
         var p = self.parent[id];
         self.m.submodels[self.ours[id]].parent = p == null ? null : (self.ours[p] || null);
+      });
+    },
+
+    /**
+     * A fragment function's submodel (`delayf`'s, from Simile's Functions/
+     * Fragments: Jasper's "Depreciation rate.frag1") is listed as a PART of
+     * the function node using it, not of a submodel. It is kept beside the
+     * element that function belongs to (same parent), marked `fragmentOf`
+     * that element, so the exporter can put it back under the function.
+     */
+    placeFragments: function () {
+      var self = this;
+      this.nodeIds.forEach(function (fn) {
+        var F = self.N[fn];
+        if (!F || F.type !== 'function' || !F.kids.length) return;
+        var owner = self.valveFor && self.valveFor[fn];
+        if (!owner) {
+          var sim = self.nodeIds.filter(function (x) {
+            return x !== fn && self.N[x].type !== 'function' && self.ownerOf2(x) === fn;
+          })[0];
+          owner = sim && self.ours[sim];
+        }
+        if (!owner || !self.m.nodes[owner]) return;
+        F.kids.forEach(function (k) {
+          var sub = self.ours[k] && self.m.submodels[self.ours[k]];
+          if (!sub) return;
+          sub.fragmentOf = owner;
+          sub.parent = self.m.nodes[owner].parent || null;
+        });
       });
     },
 
@@ -1112,6 +1154,15 @@
           type: 'influence', from: from, to: to,
           alias: self.aliasOf(a, from), props: {},
         };
+        // Simile's "all instances" name (`use(-1,up_hierarchy,…)`, Jasper's
+        // `all_step_count`): kept only where it is not `all_<alias>`, the
+        // default `Diagram.allAliasFor` derives.
+        var up = items(a.p.role).map(parseUse).filter(function (u) {
+          return u && u.dir === 'up_hierarchy';
+        })[0];
+        if (up && up.name && up.name !== 'all_' + String(el.alias).replace(/^[{[]+|[}\]]+$/g, '')) {
+          el.allAlias = up.name;
+        }
         // Per-role names where this crosses an association. The single `alias`
         // above is still stored — it is the common stem, and what the editor
         // shows and derives a default from — but these are what gets written
@@ -1135,6 +1186,21 @@
           });
           if (Object.keys(kept).length) el.roleAliases = kept;
         }
+        // The units each name arrives in, where the file gives other units
+        // than the source's own: Simile converts to them (Jasper's
+        // referring_Latitude, deg at the source, rad for cos). By name.
+        var srcUnits = unitBase(((self.m.nodes[from] || {}).props || {}).units || '1');
+        var useUnits = {};
+        items(a.p.role).map(parseUse).filter(Boolean).forEach(function (u) {
+          if (!u.name || (u.index == null && /^every_/.test(u.name))) return;
+          var g = unitBase(u.dim);
+          var flat = g.replace(/\s+/g, '');
+          // Nothing new: none (`1`, `1/1`, `1*(1*1)`), or true/false, which
+          // the exporter derives.
+          if (/^[1*/()]+$/.test(flat) || flat === 'boolean') return;
+          if (flat !== srcUnits.replace(/\s+/g, '')) useUnits[u.name] = g;
+        });
+        if (Object.keys(useUnits).length) el.useUnits = useUnits;
         self.ours[id] = self.put('arc', el, null);
         // What the file says the consumer receives — kept for the check that
         // our rule (`Diagram.valueAt`) gives what Simile wrote
@@ -1210,18 +1276,22 @@
       // alongside them — `feeding1` writes
       // `[use(0,in_assoc,{eaten},…),use(none,in_hierarchy,{eaten_0},…)]` — and
       // mapping that one positionally assigns a containment name to a role.
+      // Nor Simile 7.5's "every" name, `use(none,in_base,[every_x],…)`, which
+      // is not a role's.
       var uses = allUses.filter(function (u) {
-        return u.dir === 'in_base' || u.dir === 'in_assoc';
+        return (u.dir === 'in_base' || u.dir === 'in_assoc')
+          && !(u.index == null && /^every_/.test(u.name || ''));
       });
       if (!uses.length) return null;
 
-      var pair = Sienna.Diagram.associationCrossing(
+      // The roles of EVERY association crossed: Jasper's
+      // needs_of_all_predators enters Food_Web_Interactions (role Eater) and
+      // Prey_lookup (role Eaten), and the second name was lost.
+      var mine = [];
+      Sienna.Diagram.associationCrossings(
         this.m, Sienna.Diagram.crossings(this.m, ourFrom, ourTo)
-      );
-      if (!pair) return null;
-
-      var mine = Sienna.Diagram.rolesOf(this.m, pair.assoc).filter(function (r) {
-        return self.m.arcs[r].from === pair.base;
+      ).forEach(function (p) {
+        p.roles.forEach(function (r) { if (mine.indexOf(r) < 0) mine.push(r); });
       });
       if (!mine.length) return null;
 
@@ -1299,10 +1369,16 @@
       // index), not the first term: Simile writes them in any order
       // (assoc_from_data1 has index 1 first), and taking the first made a
       // round trip swap ID1 for ID2.
+      // The ordinary name, not Simile's "all instances" one (up_hierarchy),
+      // which Simile writes first.
+      var hier = uses.filter(function (x) { return x.dir === 'in_hierarchy'; })[0];
       var u = uses[0];
+      if (u.dir === 'up_hierarchy' && hier) return hier.alias;
+      if (u.dir === 'up_hierarchy') return u.name.replace(/^all_/, '');
       if (u.dir === 'in_hierarchy') return u.alias;
       uses.forEach(function (x) {
-        if (x.dir !== 'in_hierarchy' && x.index != null && (u.index == null || x.index < u.index)) u = x;
+        if (x.dir !== 'in_hierarchy' && x.dir !== 'up_hierarchy' && x.index != null
+          && (u.index == null || x.index < u.index)) u = x;
       });
 
       // Brackets say "this is a list" and belong to the containment case; an
@@ -1421,6 +1497,27 @@
       var name = unquote(t.slice(0, at)).trim();
       return name ? name + ': ' + items(t.slice(at + 1)).map(unquote).join(', ') : '';
     }).filter(Boolean).join('\n');
+  }
+
+  /** A units term without its `array(…,N)` and `list(…)` wrappers: `array(kg,5)` → `kg`. */
+  function unitBase(t) {
+    t = String(t == null ? '' : t).trim();
+    for (;;) {
+      var m = /^list\s*\((.*)\)$/.exec(t);
+      if (m) { t = m[1].trim(); continue; }
+      m = /^array\s*\((.*)\)$/.exec(t);
+      if (!m) break;
+      var inner = m[1], depth = 0, cut = -1;
+      for (var i = 0; i < inner.length; i++) {
+        var c = inner.charAt(i);
+        if (c === '(' || c === '[' || c === '{') depth++;
+        else if (c === ')' || c === ']' || c === '}') depth--;
+        else if (c === ',' && !depth) cut = i;
+      }
+      if (cut < 0) break;
+      t = inner.slice(0, cut).trim();
+    }
+    return t || '1';
   }
 
   /** `use(0,in_base,attribute_higher,list(1))` → its four fields. */
@@ -1605,6 +1702,51 @@
     }
   }
 
+  /**
+   * A file from before Simile 7.5 keeps its meaning: until 7.5 every
+   * association had instances that come and go; from 7.5 one with no
+   * condition has a fixed number (one per combination of its roles'
+   * instances). Simile, loading an older file, gives each such association
+   * a condition that is always true (Prolog/library.pl, `adjust_to_11_5`),
+   * one at a time, since one added can make another variable. So do we:
+   * the model then says what Simile will build, and exports as 7.5.
+   */
+  function adjustTo75(imp, model) {
+    var m = /source\s*\(\s*program\s*=\s*'Simile v(\d+(?:\.\d+)?)/.exec(imp.text);
+    if (m && parseFloat(m[1]) >= 7.5) return;
+    var D = Sienna.Diagram;
+    var n = 0;
+    Object.keys(model.nodes).forEach(function (k) {
+      var x = /^node(\d+)$/.exec(k);
+      if (x) n = Math.max(n, Number(x[1]));
+    });
+    var added = [];
+    for (;;) {
+      var sub = Object.keys(model.submodels).filter(function (s) {
+        return D.isAssociation(model, s) && !D.isVariableSize(model, s);
+      })[0];
+      if (!sub) break;
+      var id = 'node' + (++n);
+      model.nodes[id] = {
+        type: 'condition', parent: sub, label: 'kept_variable',
+        props: {
+          expr: '"true"',
+          comment: 'Added automatically to preserve variable-membership status of submodel '
+            + 'in Simile v7.5 or later. Removing this component will cause values from the '
+            + 'submodel to appear outside it as an array rather than a list.',
+        },
+      };
+      var box = (model.layout || {})[sub] || {};
+      if (model.layout) model.layout[id] = { x: (box.x || 0) + 20, y: (box.y || 0) + 20 };
+      added.push(model.submodels[sub].label || sub);
+    }
+    if (added.length) {
+      imp.note('added', 'a condition that is always true in ' + added.join(', ')
+        + ', as Simile 7.5 adds one to an association from an older file, so that its '
+        + 'number of instances may still change');
+    }
+  }
+
   Sienna.importSimile = {
     /**
      * Read a `.pl` or `.sml`.
@@ -1613,6 +1755,7 @@
     read: function (text) {
       var imp = new Importer(String(text)).read();
       var model = imp.build();
+      adjustTo75(imp, model);
       passThrough(imp, model);
       return {
         model: model,
