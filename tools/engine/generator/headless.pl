@@ -198,13 +198,18 @@ answer("file", ["copy", "-force", From, To], "") :- copy_file(From, To).
 answer("file", ["join" | Parts], J) :- atomic_list_concat(Parts, '/', A), atom_string(A, J).
 answer("glob", ["-nocomplain", Pattern], R) :-
 	expand_file_name(Pattern, Fs0),
-	include(exists_file, Fs0, Fs),
+	% Folders too: Simile finds Functions/Fragments (delayf, smthf, ...) by
+	% globbing Functions/*, and Tcl's glob lists folders (found 2026-12-09).
+	include([F]>>(exists_file(F) ; exists_directory(F)), Fs0, Fs),
 	tcl_list(Fs, R).
 % At start-up, as Simile's own scripting mode answers: no window. The canvas
 % called "dummy" is how kickoff knows it has none.
 answer("MakeDesktopNode", [], "none dummy").
 answer("clock", ["seconds"], S) :- get_time(T), N is floor(T), number_string(N, S).
 answer("set", ["::SIMILE_PATH"], P) :- hl_setting(simile, D), atom_string(D, P).
+% A fragment's help text (Functions/Fragments), kept by Tcl for its dialogues:
+% none here. Tcl's set returns the value it set.
+answer("set", [V, Text], Text) :- sub_string(V, 0, _, _, "::msgs(").
 % The C++ is written; Tcl would compile it, renaming model.cpp to model1.cpp
 % as it does (Run/toolbox.tcl compile_c). Only the rename is needed.
 answer("compile_c", [Dir | _], "1") :-

@@ -485,7 +485,17 @@ Vensim conversion does without them.
    lists `/simile/Functions/Fragments/smthf,output.r,input.r,…sml`), so
    the fault is in how the headless generator expands a fragment, or in
    what it needs from Tcl to do so (`tools/engine/generator/headless.pl`
-   answers only the Tcl calls seen so far). Not yet looked into.
+   answers only the Tcl calls seen so far).
+   **Half fixed (2026-12-09)**: our stand-in answered Tcl's `glob` with files
+   only, so Simile never found the `Functions/Fragments` folder. It lists
+   folders now, and the generator writes C++ for these functions, natively
+   and in the page. That C++ does not compile yet (`'output' was not
+   declared`): the generator expects the model to hold the fragment's
+   submodel (`<element>.frag1`, with `formal_parameter` functions), which
+   Simile's editor adds when the equation is typed, and our exporter does
+   not. A model saved by Simile has it: Jasper's GoMe_allin1 (`delayf`)
+   generates and compiles. Asked of Jasper (models_from_others,
+   `MIMES/NOTE-for-Jasper.md`, question 5) how that submodel is made.
 2. **The three-argument forms** (`delay1(input, delay, initial)` and the
    rest), which Simile's source defines too, are also refused by our
    schema's function table (`src/schema/simile-v1.js`: arity 2). Fix the
