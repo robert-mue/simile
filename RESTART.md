@@ -4,6 +4,42 @@
 all three of the old Simile tutorials, and turned up the next big idea —
 embedded-widget pages. Brought up to date 2026-11-16.
 
+**STATE 2026-12-09 (evening): everything committed and pushed in simile and
+models_from_others, both trees clean; no release since 2026-11-23.** Today's work ran
+in a session started in `~/Projects/models_from_others` (its transcript, not this
+repo's). The laptop died afterwards with nothing lost.
+- JASPER'S GoMe_allin1 (MIMES, Simile 7.5) INTO THE APP, the main thread now. His
+  files and `MIMES/NOTE-for-Jasper.md` (questions 1-10) are in models_from_others.
+  - Done: Simile 7.5's quoted-printable `.sml` imported (cee1364). The generator finds
+    fragment functions such as delayf (686c11a). Equations the app cannot read are
+    passed through to Simile unchanged (`simile: {field,text,term}`, drawn dashed;
+    a2cbede, Robert's option C, first stage; 78 export problems down to 38).
+    Parameter shapes from enumerated types, and true/false in Simile's XML (b90364b).
+    "By record" (`records`) as a fourth kind of submodel, and wrap time for values
+    over time (e5777c9). 60 of his 68 `.spf` arrays are read.
+  - WAITING on Jasper's question 10: the value from an association with NO
+    CONDITION (`Trophic_groups`, `Light_level_at_locns`). His equations write
+    `[Biomass_in]`, one per location; the app's rule (`Diagram.valueAt`) expects
+    `[[Biomass_in]]`. This covers 34 of the 38 remaining export problems and 8 of
+    the 68 arrays. His `.spf` hints he is right (`Marine_location`: 242 instances).
+    Fixing that rule should be the last step before his model builds and runs.
+    Offered to Robert: change the rule now and revisit it after Jasper answers.
+  - Also his: question 8 (`var2`, `var3` with no equation). Known fault 1 (README):
+    delay1/3 and smth1/3 in models made in the app need the fragment submodel,
+    which the exporter does not add (asked of Jasper).
+- ENGINE now Simile 7.5.2 (82d06a8), PINNED TO JASPER'S RELEASES (MAINTAINING,
+  "Updating Simile"); both run-time patches gone (his release has them).
+- COMMAND-LINE CONVERTERS for Jasper (66138f5, 651af02): `tools/engine/json2pl.js`,
+  `pl2json.js`, `NOTE-command-line-converters.md`.
+- Earlier in December: structure patterns (114596e, `tools/check_patterns.py`);
+  added display widgets cell map and polygon map (66e9f1f); the Vensim converter for
+  Earth4All (fe83975; the model is in models_from_others, `earth4all/`); ESML (EPA's
+  ecosystem services library) started in models_from_others (InVEST models sim11, sim84).
+- MATRICES (2026-11-28, for the Owen-Smith matrix programs): Simile is row-first;
+  `[[m]]*[v]` multiplies element by element; `transform3([[m]],[v])` = m·v, as all
+  the textbook programs use. A general m·v needs no C: a macro, `transform3` with
+  `count([v])` in place of 3 (README in the Owen-Smith folder). Not built yet.
+
 **STATE 2026-11-28: everything committed and pushed, working tree clean; no release
 since 2026-11-23.**
 - AUTOMATIC LAYOUT (Robert asked, 2026-11-24; committed today, 7d5f6d6): Edit ▸
