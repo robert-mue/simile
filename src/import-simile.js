@@ -305,7 +305,9 @@
       var blank = parts[i].indexOf('\n\n');
       if (blank < 0) continue;
       var body = parts[i].slice(blank + 2);
-      var decoded = /base64/i.test(parts[i].slice(0, blank)) ? debase64(body) : body;
+      var head = parts[i].slice(0, blank);
+      var decoded = /base64/i.test(head) ? debase64(body)
+        : /quoted-printable/i.test(head) ? deqp(body) : body;
       if (/^\s*source\s*\(\s*program/.test(decoded)) return decoded;
     }
     throw new Error('No Simile model part in this .sml — no part begins "source(program=".');
@@ -316,6 +318,29 @@
     var bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder().decode(bytes);
+  }
+
+  /**
+   * Quoted-printable (RFC 2045 6.7), which Simile 7.5 uses for the model part
+   * (Jasper's GoMe_allin1.sml, 2026-12-08: `name=3D'…'`, long lines broken
+   * with a trailing `=`). Soft line breaks go, `=XX` becomes the byte XX, and
+   * the bytes are read as UTF-8, as debase64's are.
+   */
+  function deqp(body) {
+    var s = body.replace(/=\r?\n/g, '');
+    var bytes = [];
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (c === '=' && /^[0-9A-Fa-f]{2}$/.test(s.substr(i + 1, 2))) {
+        bytes.push(parseInt(s.substr(i + 1, 2), 16));
+        i += 2;
+      } else {
+        var code = s.charCodeAt(i);
+        if (code < 128) bytes.push(code);
+        else new TextEncoder().encode(c).forEach(function (b) { bytes.push(b); });
+      }
+    }
+    return new TextDecoder().decode(new Uint8Array(bytes));
   }
 
   // ---- the conversion ----------------------------------------------------

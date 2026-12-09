@@ -11,7 +11,7 @@ const FILES = ['vendor/peggy.min.js', 'src/schema/simile-v1.js', 'src/diagram.js
   'src/export-simile.js', 'src/import-simile.js'];
 
 module.exports = function loadConverters() {
-  const ctx = { console: console, TextEncoder: TextEncoder, btoa: btoa };
+  const ctx = { console: console, TextEncoder: TextEncoder, TextDecoder: TextDecoder, btoa: btoa, atob: atob };
   ctx.window = ctx;
   ctx.Sienna = {};
   vm.createContext(ctx);
