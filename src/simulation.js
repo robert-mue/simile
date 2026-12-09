@@ -1400,7 +1400,19 @@
       for (var p = n.parent; p && subs[p]; p = subs[p].parent) {
         path.unshift(subs[p].label || p);
         var s = subs[p];
-        if (s.kind === 'fixed-membership') {
+        var D = Sienna.Diagram;
+        if (D && D.isAssociation(m, p) && !D.isVariableSize(m, p)) {
+          // A fixed-size association (no condition; Jasper's Trophic_groups,
+          // his satellite Marine_location): one instance per combination of
+          // its roles' instances, in Simile's order (`Diagram.dimsOf`).
+          var adims = D.dimsOf(m, p).map(function (x) {
+            x = String(x).trim();
+            if (x === 'records') return x;
+            return /^\d+$/.test(x) ? Number(x) : enumSize(m, p, x.replace(/^'(.*)'$/, '$1'));
+          });
+          if (adims.every(function (x) { return x === 'records' || x > 0; })) shape = adims.concat(shape);
+          else unsized = 'its submodel ' + (s.label || p) + ' has a number of instances that is not a plain number';
+        } else if (s.kind === 'fixed-membership') {
           var dims = String((s.props || {}).dimensions || '').split(',').map(function (x) {
             x = x.trim();
             // One instance per member of an enumerated type: `'Trophic Groups'`.

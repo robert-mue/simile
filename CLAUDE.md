@@ -264,7 +264,11 @@ footing (`src/widgets/grid.js` is the first).
   wrapped once per dimension added by each submodel left — `list(…)`/`{x}`
   where instances come and go, `array(…,N)`/`[x]` per fixed size — to any
   depth, never matched against patterns. Associations crossed:
-  `Diagram.associationCrossings` (several per influence possible). The
+  `Diagram.associationCrossings` (several per influence possible). A
+  FIXED-SIZE association (no condition, no population or records behind a
+  role) is Simile's `purge_size_cross_refs`: only the dimensions the role
+  shares are dropped, the other roles' kept (Jasper's GoMe_allin1,
+  2026-12-09; his question 10 still to confirm it). The
   exporter writes it, the completeness check and the exporter's check
   hold equations to it, the dialog inserts it. Checked against every term
   Simile wrote: `tools/headless/scripts/crossings.py`.

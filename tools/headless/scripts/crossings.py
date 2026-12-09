@@ -45,7 +45,7 @@ for f in files:
       r.uses.forEach(u => {
         const arc = m.arcs[u.arc]; if (!arc) return;
         const hier = u.uses.filter(x => x.dir === 'in_hierarchy');
-        const assoc = u.uses.filter(x => x.dir === 'in_base' || x.dir === 'in_assoc');
+        const assoc = u.uses.filter(x => (x.dir === 'in_base' || x.dir === 'in_assoc') && x.index !== null);  // not Simile 7.5's every_ (index none)
         const roles = D.rolesCrossedBy(m, u.arc);
         if (assoc.length && roles.length) {
           const want = assoc.map(x => __shape(x.dim, m)).sort().join(' | ');

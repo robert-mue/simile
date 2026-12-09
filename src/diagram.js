@@ -517,7 +517,8 @@
   /**
    * Is the number of this submodel's instances not fixed — Simile's
    * `variable_size`: a population; one holding a condition; an association
-   * one of whose roles comes out of such a submodel.
+   * one of whose roles comes out of such a submodel, or out of a membership
+   * by record (ame_gen.pl's `by_record`).
    */
   Diagram.isVariableSize = function (model, subId, seen) {
     var s = (model.submodels || {})[subId];
@@ -528,7 +529,8 @@
     seen[subId] = true;
     return Diagram.rolesOf(model, subId).some(function (r) {
       return roleExits(model, r).some(function (x) {
-        return x !== subId && Diagram.isVariableSize(model, x, seen);
+        return x !== subId && (Diagram.isVariableSize(model, x, seen)
+          || ((model.submodels || {})[x] || {}).kind === 'records');
       });
     });
   };
@@ -572,6 +574,24 @@
     if (s.kind === 'population') return dims.concat(['var']);
     if (s.kind === 'fixed-membership') return dims.concat(sizesOf(s));
     if (s.kind === 'records') return dims.concat(['records']);
+    return dims;
+  }
+
+  /**
+   * A fixed-size association's dimensions without those one role brings
+   * (`indexDims`, every role but `roleId`, then its own): what a value from it
+   * spans inside one instance of that role's base.
+   */
+  function assocDimsWithout(model, subId, roleId) {
+    var s = (model.submodels || {})[subId] || {};
+    var dims = [];
+    Diagram.rolesOf(model, subId).forEach(function (r) {
+      if (r === roleId) return;
+      roleExits(model, r).reverse().forEach(function (x) {
+        if (x !== subId) dims = dims.concat(indexDims(model, x, { [subId]: true }));
+      });
+    });
+    if (s.kind === 'fixed-membership') return dims.concat(sizesOf(s));
     return dims;
   }
 
@@ -688,6 +708,25 @@
     var counted;
     if (!pair) {
       counted = left;
+    } else if (!Diagram.isVariableSize(model, pair.assoc)) {
+      // A FIXED-SIZE association (no condition, no population or record
+      // behind a role): Simile's `purge_size_cross_refs`, not its in_base /
+      // in_assoc. Every submodel left counts, as with no association, except
+      // the dimensions the role shares with the association: those are the
+      // instance being worked on. Coming out (in_assoc), the association
+      // keeps its OTHER roles' dimensions: inside one trophic group of
+      // Jasper's Trophic_groups, [Biomass_in] is over the 242 locations, and
+      // a satellite (one role) gives each base instance a single value. Going
+      // in (in_base), the role's base and what it leaves on its way drop out.
+      var shared = roleExits(model, roleId);
+      counted = [];
+      left.forEach(function (sub) {
+        if (pair.dir === 'in_assoc' && sub === pair.assoc) {
+          counted.push({ dims: assocDimsWithout(model, sub, roleId) });
+        } else if (!(pair.dir === 'in_base' && shared.indexOf(sub) >= 0)) {
+          counted.push(sub);
+        }
+      });
     } else if (pair.dir === 'in_base') {
       counted = left.slice(left.indexOf(pair.base) + 1);
     } else {
@@ -696,7 +735,9 @@
       if (!exclusive) counted = [pair.assoc].concat(counted);
     }
     var dims = [];
-    counted.forEach(function (sub) { dims = dims.concat(Diagram.dimsOf(model, sub)); });
+    counted.forEach(function (sub) {
+      dims = dims.concat(typeof sub === 'object' ? sub.dims : Diagram.dimsOf(model, sub));
+    });
     var source = (model.nodes || {})[arc.from] || {};
     var own = ownArray((source.props || {}).units);
     dims = dims.concat(own.dims);
