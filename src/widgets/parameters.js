@@ -367,7 +367,11 @@ $.sienna.parameters.prototype._fromSimileXml = function (text, skipped) {
     return /^[0-9]/.test(safe) ? '_' + safe : safe;
   };
   const kids = (el, name) => Array.from(el.children).filter((c) => !name || c.nodeName === name);
-  const num = (v) => Number(String(v).replace(/^\s*NOW\s+/i, '').trim());
+  // A boolean is written `true`/`false` (Simile 7.5); the engine holds 1/0.
+  const num = (v) => {
+    const t = String(v).replace(/^\s*NOW\s+/i, '').trim();
+    return t === 'true' ? 1 : t === 'false' ? 0 : Number(t);
+  };
 
   // `<values index>` / `<value index value>` → {index: …}; then an array
   // where the indices are 1…N, else an object keyed by index (a time).

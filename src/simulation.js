@@ -1390,14 +1390,22 @@
         path.unshift(subs[p].label || p);
         var s = subs[p];
         if (s.kind === 'fixed-membership') {
-          var dims = String((s.props || {}).dimensions || '').split(',').map(function (x) { return x.trim(); });
-          if (dims.every(function (x) { return /^\d+$/.test(x); })) shape = dims.map(Number).concat(shape);
+          var dims = String((s.props || {}).dimensions || '').split(',').map(function (x) {
+            x = x.trim();
+            // One instance per member of an enumerated type: `'Trophic Groups'`.
+            return /^\d+$/.test(x) ? Number(x) : enumSize(m, p, x.replace(/^'(.*)'$/, '$1'));
+          });
+          if (dims.every(function (x) { return x > 0; })) shape = dims.concat(shape);
           else unsized = 'its submodel ' + (s.label || p) + ' has a number of instances that is not a plain number';
         } else if (s.kind === 'population' || (Sienna.Diagram && Sienna.Diagram.isAssociation(m, p))) {
           unsized = 'its submodel ' + (s.label || p) + ' has instances that come and go';
         }
       }
-      shape = shape.concat(arrayDims(String(n.props.units || '')));
+      var own2 = arrayDims(String(n.props.units || ''), function (t) { return enumSize(m, n.parent, t); });
+      if (own2.some(function (x) { return !(x > 0); })) {
+        unsized = unsized || 'its array is over an enumerated type the model does not define';
+      }
+      shape = shape.concat(own2);
       var label = path.concat([n.label]).join('/');
       // A variable parameter with no value but a range runs at the middle
       // of it (Robert, 2026-11-02) — not written into the model.
@@ -1443,6 +1451,27 @@
    * in the model's time unit), or one bracket deeper than a value — `[5, 7,
    * 9]` for times 0, 1, 2.
    */
+  /**
+   * How many members the enumerated type `name` has, as seen from submodel
+   * `sid`: types are defined (`props.enumTypes`, a line `Name: a, b, c`) on a
+   * submodel, for it and everything inside it, or on the model. 0 if none.
+   */
+  function enumSize(m, sid, name) {
+    var scopes = [];
+    for (var q = sid; q && (m.submodels || {})[q]; q = m.submodels[q].parent) scopes.push(m.submodels[q].props || {});
+    scopes.push(m.props || {});
+    for (var i = 0; i < scopes.length; i++) {
+      var lines = String(scopes[i].enumTypes || '').split('\n');
+      for (var j = 0; j < lines.length; j++) {
+        var at = lines[j].indexOf(':');
+        if (at > 0 && lines[j].slice(0, at).trim() === name) {
+          return lines[j].slice(at + 1).split(',').filter(function (x) { return x.trim(); }).length;
+        }
+      }
+    }
+    return 0;
+  }
+
   Simulation.readInputValue = function (p, v) {
     var want = p.shape.reduce(function (a, b) { return a * b; }, 1);
     var numbers = function (x) {
@@ -1490,9 +1519,13 @@
    * The sizes in a Simile array unit, outermost first: `array(1,5)` → [5],
    * `array(array(kg,3),5)` → [5, 3]; anything else → [].
    */
-  function arrayDims(units) {
-    var m = /^\s*array\s*\((.*),\s*(\d+)\s*\)\s*$/.exec(units);
-    return m ? [Number(m[2])].concat(arrayDims(m[1])) : [];
+  function arrayDims(units, typeSize) {
+    // `array(array(1,'Sector'),'Human Use')`: a size, or an enumerated type's
+    // name, whose members `typeSize` counts (0 when it cannot).
+    var m = /^\s*array\s*\((.*),\s*(\d+|'[^']*')\s*\)\s*$/.exec(units);
+    if (!m) return [];
+    var size = /^\d+$/.test(m[2]) ? Number(m[2]) : typeSize ? typeSize(m[2].slice(1, -1)) : 0;
+    return [size].concat(arrayDims(m[1], typeSize));
   }
 
   /**
