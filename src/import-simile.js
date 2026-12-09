@@ -149,8 +149,11 @@
         }
         continue;
       }
-      if (c === '(' || c === '[') depth++;
-      else if (c === ')' || c === ']') { depth--; if (depth === 0) return i + 1; }
+      // Braces too: Simile 7.5 writes an array indexed by names as a Prolog
+      // curly term, `value={'"Silt"':0.005,'"Fine Sand"':0.1}`, whose commas
+      // are not the property list's (GoMe_allin1, 2026-12-09).
+      if (c === '(' || c === '[' || c === '{') depth++;
+      else if (c === ')' || c === ']' || c === '}') { depth--; if (depth === 0) return i + 1; }
       i++;
     }
     return i;
@@ -163,7 +166,7 @@
     var i = 0;
     while (i < text.length) {
       var c = text.charAt(i);
-      if (c === "'" || c === '(' || c === '[') {
+      if (c === "'" || c === '(' || c === '[' || c === '{') {
         var j = c === "'" ? i : i;
         i = c === "'" ? quoteEnd(text, i) : skip(text, j);
         continue;
@@ -576,6 +579,10 @@
 
     put: function (fam, el, geom) {
       var id = this.mint(fam);
+      if (el.props && el.props.__term != null) {
+        this.terms = this.terms || {};
+        this.terms[id] = el.props.__term;
+      }
       this.m[fam === 'submodel' ? 'submodels' : fam + 's'][id] = el;
       if (geom) this.m.layout[id] = geom;
       return id;
@@ -709,7 +716,12 @@
       // they are its shape (`array(1,5)`).
       var src = (f && f.p.value != null) ? f.p : (own && own.p.value != null ? own.p : (f || own || {}).p);
       if (!src) return out;
-      if (field && src.value != null) out[field] = strip(src.value);
+      if (field && src.value != null) {
+        out[field] = strip(src.value);
+        // Simile's own term, kept until build() decides whether the app can
+        // read the equation (passThrough); never stored under this name.
+        Object.defineProperty(out, '__term', { value: String(src.value), enumerable: false });
+      }
 
       // `units` is dropped when it is exactly what the exporter would have
       // supplied anyway — `1` for a valued element, `boolean` for a condition.
@@ -1556,6 +1568,42 @@
     });
   }
 
+  /**
+   * Equations the app cannot read or check, passed through to Simile as they
+   * were (equation-check.js, `passedThrough`; Robert 2026-12-09, option C).
+   * Asked of the app's own checker, on the model as built: an equation with a
+   * syntax error, an unknown function, a name nothing supplies (Simile 7.5's
+   * local variables) or a form we do not allow. Simile saved and ran these,
+   * so they are Simile's to judge. Each element keeps `simile: {field, text,
+   * term}`, and the import report counts them.
+   */
+  var PASS_KINDS = { syntax: 1, 'function': 1, undeclared: 1, form: 1 };
+  function passThrough(imp, model) {
+    if (!Sienna.equationCheck || !imp.terms) return;
+    var d = Sienna.Diagram.over(model);
+    var passed = [];
+    Object.keys(imp.terms).forEach(function (id) {
+      var n = model.nodes[id];
+      if (!n) return;
+      var field = EXPR_FIELD[n.type];
+      if (!field || !String((n.props || {})[field] || '').trim()) return;
+      var found = Sienna.equationCheck.element(d, id).filter(function (r) {
+        // Not a name written in the wrong brackets (`form` with a `name`):
+        // that is ours to get right (records submodels, stage b), not new syntax.
+        return PASS_KINDS[r.kind] && !(r.kind === 'form' && r.name)
+          && (!r.field || r.field === field);
+      });
+      if (!found.length) return;
+      n.simile = { field: field, text: n.props[field], term: imp.terms[id] };
+      passed.push(n.label || id);
+    });
+    if (passed.length) {
+      imp.note('passed-through', passed.length + ' equation' + (passed.length > 1 ? 's' : '')
+        + ' the app cannot check yet, kept as Simile wrote them and passed to Simile unchanged: '
+        + passed.slice(0, 12).join(', ') + (passed.length > 12 ? ', …' : ''));
+    }
+  }
+
   Sienna.importSimile = {
     /**
      * Read a `.pl` or `.sml`.
@@ -1564,6 +1612,7 @@
     read: function (text) {
       var imp = new Importer(String(text)).read();
       var model = imp.build();
+      passThrough(imp, model);
       return {
         model: model,
         notes: imp.notes,

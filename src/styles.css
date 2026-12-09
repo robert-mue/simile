@@ -85,6 +85,17 @@ text.slx-incomplete {
   fill: #c62828;
 }
 
+/* A Simile equation passed through (2026-12-09): imported from Simile in a
+   form the app cannot read or check yet, and handed back to Simile as it
+   was. Not wrong, just not ours to vouch for: dashed, in a muted violet,
+   until its equation is edited (equation-check.js, passedThrough). */
+.slx-simile rect,
+.slx-simile circle,
+.slx-simile path {
+  stroke: #6d5a9e;
+  stroke-dasharray: 3 2;
+}
+
 /* --- arcs ---------------------------------------------------------- */
 
 .slx-arc {

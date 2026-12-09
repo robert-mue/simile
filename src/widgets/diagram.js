@@ -1095,6 +1095,11 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     }
   },
 
+  /** A Simile equation passed through, not checked by the app (equation-check.js). */
+  _passed(node) {
+    return !!(Sienna.equationCheck && Sienna.equationCheck.passedThrough(node));
+  },
+
   /**
    * Red/black completeness (§19.9). Derived at render, never stored, because it
    * depends on the arrows as much as on the equation: drawing an influence into
@@ -1118,7 +1123,8 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     const b = this._box(d, id);
     const k = d.scaleOf(id);
     const g = this._el('g', {
-      class: 'slx-node slx-node-' + node.type + (this._incomplete(d, id) ? ' slx-incomplete' : ''),
+      class: 'slx-node slx-node-' + node.type + (this._incomplete(d, id) ? ' slx-incomplete' : '')
+        + (this._passed(node) ? ' slx-simile' : ''),
       'data-id': id,
     });
     this._scaled(g, k);

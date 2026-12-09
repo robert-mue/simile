@@ -632,6 +632,17 @@
       : null;
     var hadGraph = !!(sketchField && (el.props || {})[sketchField.name]);
 
+    // A Simile equation passed through (equation-check.js, passedThrough):
+    // say so under its field. Still editable (Robert, 2026-12-09); once
+    // changed it is checked like any other equation.
+    var simile = Sienna.equationCheck && Sienna.equationCheck.passedThrough(el);
+    if (simile) {
+      $dlg.find('[data-field="' + simile.field + '"]').first().after(
+        '<p class="slx-dlg-note slx-simile-note">A Simile equation, not checked by the app:'
+        + ' it uses something the app cannot read yet, and is passed to Simile as Simile'
+        + ' wrote it. If you change it, the app checks it like any other equation.</p>');
+    }
+
     // A graph just drawn is used as `graph(x)`; Simile writes `graph( )` into
     // an empty equation and leaves the modeller to fill in x. Here x is filled
     // in too when there is only one thing it could be — the single influence.

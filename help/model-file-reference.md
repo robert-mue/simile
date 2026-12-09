@@ -200,6 +200,15 @@ Every node has the same four keys:
   (section 6). Clouds have `""`.
 - `props`: the fields for its type. **Every value is a string**, even a
   number: `"10"`, not `10`.
+- `simile` (optional, never written by hand): set by the app when it
+  imports a Simile model with an equation it cannot read or check yet, such
+  as Simile 7.5's `as_type(…)` or a local variable
+  (`g = …, max(min(g,1),0)`). It holds `field` (which of `props` it is),
+  `text` (that equation as imported) and `term` (Simile's own spelling of
+  it). While the equation is still exactly `text`, the app does not check
+  it, draws the element dashed, and gives Simile `term` unchanged. Once the
+  equation is edited, the app ignores `simile` and checks the equation as
+  usual.
 
 | `type` | Is | `props` | Required |
 |---|---|---|---|

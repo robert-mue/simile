@@ -402,6 +402,9 @@
           return;
         }
         var field = self.exprField(n.type);
+        // A Simile equation passed through unread (equation-check.js,
+        // passedThrough): Simile wrote it and Simile will read it back.
+        if (passed(n)) return;
         // A file parameter needs no equation. An influence into one is
         // allowed — Simile has them (SolarRadiationDNDCP's `r`) — and lands
         // on its one node.
@@ -451,6 +454,7 @@
         var D = Sienna.Diagram;
         var target = m.nodes[a.to] || {};
         var tname = target.label || a.to;
+        if (passed(target)) return;          // passed through: Simile's to check
         var eq = String((target.props || {})[self.exprField(target.type)] || '');
         var refs = eq ? Sienna.equation.references(eq) : [];
         var roles = D.rolesCrossedBy(m, id);
@@ -801,7 +805,8 @@
         'complete=true',
         'name=' + atom('fn' + (++this.fnN)),
         'units=' + units,
-        'value=(' + prologExpr((n.props || {})[field]) + ')',
+        passed(n) ? 'value=(' + passed(n).term + ')'
+          : 'value=(' + prologExpr((n.props || {})[field]) + ')',
       ];
       var td = tableData((n.props || {}).graph) || tableFromFile((n.props || {}).table);
       if (td) props.splice(3, 0, td);
@@ -1315,6 +1320,11 @@
    * expected"). Every model using `time()` was unrunnable until 2026-10-13.
    * And a name starting with a capital letter is quoted, as Simile quotes it.
    */
+  /** Simile's own term for an equation passed through, or null (equation-check.js). */
+  function passed(n) {
+    return Sienna.equationCheck ? Sienna.equationCheck.passedThrough(n) : null;
+  }
+
   function prologExpr(text) {
     var t = String(text == null ? '' : text).trim();
     var out = '';

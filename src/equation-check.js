@@ -180,9 +180,27 @@
    * Check one element's equations.
    * @returns {Array<{id, label, kind, field, message, at?}>}
    */
+  /**
+   * A Simile equation passed through (2026-12-09, Robert: option C). An
+   * element imported from Simile whose equation the app cannot read or check
+   * (syntax or functions newer than ours: Simile 7.5's `as_type`, local
+   * variables, arrays indexed by names, `formal_parameter`) keeps Simile's own
+   * term in `el.simile`: `{field, text, term}`. While its equation is still
+   * exactly the imported `text`, the app does not check it and the exporter
+   * writes `term` back unchanged, so the model still builds. Once edited, it
+   * is an ordinary equation, checked as any other: no flag to clear.
+   * @returns {object|null} `el.simile` while it applies, otherwise null
+   */
+  function passedThrough(el) {
+    var s = el && el.simile;
+    if (!s || !s.field || s.term == null) return null;
+    return String(((el.props || {})[s.field]) || '') === String(s.text || '') ? s : null;
+  }
+
   function element(d, id, draft) {
     var el = draft || d.get(id);
     if (!el) return [];
+    if (passedThrough(el)) return [];
     var fields = expressionFields(d, id, el);
     if (!fields.length) return [];
 
@@ -463,6 +481,7 @@
 
   Sienna.equationCheck = {
     element: element,
+    passedThrough: passedThrough,
     completeness: completeness,
     audit: audit,
     calls: calls,

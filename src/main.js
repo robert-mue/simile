@@ -589,7 +589,7 @@
     r.notes.forEach(function (n) { (by[n.kind] = by[n.kind] || []).push(n.text); });
     var lines = ['Imported as "' + id + '": ' + r.stats.nodes + ' nodes, '
       + r.stats.arcs + ' arcs, ' + r.stats.submodels + ' submodels.'];
-    ['dropped', 'unsupported', 'incomplete', 'inferred', 'ambiguous', 'renamed', 'ignored']
+    ['dropped', 'unsupported', 'incomplete', 'passed-through', 'inferred', 'ambiguous', 'renamed', 'ignored']
       .forEach(function (kind) {
         var list = by[kind];
         if (!list) return;
