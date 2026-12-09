@@ -841,6 +841,7 @@
       var label = unquote(this.N[id].p.name || id);
       if ('type' in spec) {
         if (spec.type === 'population') return { kind: 'population', props: {} };
+        if (spec.type === 'records') return { kind: 'records', props: {} };
         this.note('unsupported',
           'submodel "' + label + '" is `type=' + spec.type
           + '`, which our editor has no kind for — imported as a single instance');

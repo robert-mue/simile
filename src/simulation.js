@@ -210,7 +210,8 @@
     var all = (Sienna.persistence && Sienna.persistence.readJSON(INPUTS_KEY)) || {};
     var got = all[path] || inputsThisVisit[path] || {};
     if (!got.values) got = { values: got, fill: {} };
-    return { values: $.extend({}, got.values), fill: $.extend({}, got.fill || {}) };
+    return { values: $.extend({}, got.values), fill: $.extend({}, got.fill || {}),
+      wrap: $.extend({}, got.wrap || {}) };
   }
 
   function keepInputs(path, inputs) {
@@ -861,7 +862,7 @@
 
     // ---- the Parameters panel's values ---------------------------------------
 
-    /** What the panel has given a model's parameters: `{values, fill}`. */
+    /** What the panel has given a model's parameters: `{values, fill, wrap}`. */
     inputValues: function (path) {
       return inputsFor(path);
     },
@@ -869,19 +870,25 @@
     /**
      * Give parameters their values — `values` `{nodeId: value}`, a value of
      * null taking one away; `fill` `{nodeId: method}` for a variable
-     * parameter's values over time — and, when that model is loaded, run it
-     * again from the start with them. `replace` starts from none (a
-     * parameter file loaded whole) rather than from those given already.
+     * parameter's values over time, and `wrap` `{nodeId: time}` where they
+     * repeat (Simile's wrap time: 365 with times in days repeats yearly) —
+     * and, when that model is loaded, run it again from the start with them.
+     * `replace` starts from none (a parameter file loaded whole) rather than
+     * from those given already.
      * @returns {Promise}
      */
-    setInputValues: function (path, values, replace, fill) {
-      var now = replace ? { values: {}, fill: {} } : inputsFor(path);
+    setInputValues: function (path, values, replace, fill, wrap) {
+      var now = replace ? { values: {}, fill: {}, wrap: {} } : inputsFor(path);
       Object.keys(values || {}).forEach(function (id) {
-        if (values[id] == null) { delete now.values[id]; delete now.fill[id]; } else now.values[id] = values[id];
+        if (values[id] == null) { delete now.values[id]; delete now.fill[id]; delete now.wrap[id]; } else now.values[id] = values[id];
       });
       Object.keys(fill || {}).forEach(function (id) {
         if (!fill[id] || fill[id] === 'use_last') delete now.fill[id]; else now.fill[id] = fill[id];
       });
+      Object.keys(wrap || {}).forEach(function (id) {
+        if (!(Number(wrap[id]) > 0)) delete now.wrap[id]; else now.wrap[id] = Number(wrap[id]);
+      });
+      if (!Object.keys(now.wrap).length) delete now.wrap;
       keepInputs(path, now);
       this._emit({ type: 'parameters', path: path });
       return this._rerun(path, false);
@@ -919,7 +926,10 @@
         var r = Simulation.readInputValue(p, given.values[p.id]);
         if (r.error) throw new Error(p.label + ': ' + r.error + ' Change it in Widgets ▸ Parameters.');
         if (r.times) {
-          out[p.captpath] = { times: r.times, values: r.values, fill: FILLS.indexOf(given.fill[p.id] || 'use_last') };
+          out[p.captpath] = { times: r.times, values: r.values, fill: FILLS.indexOf(given.fill[p.id] || 'use_last'),
+            wrap: Number(given.wrap[p.id]) || 0 };
+        } else if (r.counts) {
+          out[p.captpath] = { values: r.values, counts: r.counts };
         } else if (!(p.id in slid)) {
           out[p.captpath] = { values: r.values };
         }
@@ -1308,6 +1318,7 @@
         path.unshift(subs[p].label || p);
         if (Sienna.Diagram && Sienna.Diagram.isAssociation(m, p)) multi.push('association');
         else if (subs[p].kind === 'population') multi.push('population');
+        else if (subs[p].kind === 'records') multi.push('fixed');
         else if (subs[p].kind === 'fixed-membership') {
           // One dimension only: "10", not "4,44".
           multi.push(String((subs[p].props || {}).dimensions || '').indexOf(',') < 0 ? 'fixed' : 'grid');
@@ -1399,6 +1410,9 @@
           else unsized = 'its submodel ' + (s.label || p) + ' has a number of instances that is not a plain number';
         } else if (s.kind === 'population' || (Sienna.Diagram && Sienna.Diagram.isAssociation(m, p))) {
           unsized = 'its submodel ' + (s.label || p) + ' has instances that come and go';
+        } else if (s.kind === 'records') {
+          // Membership by record: as many instances as the data gives values.
+          shape = ['records'].concat(shape);
         }
       }
       var own2 = arrayDims(String(n.props.units || ''), function (t) { return enumSize(m, n.parent, t); });
@@ -1452,6 +1466,34 @@
    * 9]` for times 0, 1, 2.
    */
   /**
+   * A value for a parameter in a membership by record: at each 'records'
+   * level of its shape, as many as the data has (at least one); elsewhere
+   * the shape's sizes. `{values, counts}`: the numbers, outermost first, and
+   * each records level's size as it is met, depth first (the engine's
+   * `sx_param_sized`).
+   */
+  function readRecords(p, v) {
+    var values = [], counts = [];
+    var shown = p.shape.map(function (d) { return d === 'records' ? 'one per record' : d; }).join(' × ');
+    var fit = function (x, level) {
+      if (level === p.shape.length) {
+        if (typeof x !== 'number' || !isFinite(x)) return false;
+        values.push(x);
+        return true;
+      }
+      var d = p.shape[level];
+      if (!Array.isArray(x)) return false;
+      if (d === 'records') {
+        if (!x.length) return false;
+        counts.push(x.length);
+      } else if (x.length !== d) return false;
+      return x.every(function (y) { return fit(y, level + 1); });
+    };
+    if (!fit(v, 0)) return { error: 'Values are needed as ' + shown + '.' };
+    return { values: values, counts: counts };
+  }
+
+  /**
    * How many members the enumerated type `name` has, as seen from submodel
    * `sid`: types are defined (`props.enumTypes`, a line `Name: a, b, c`) on a
    * submodel, for it and everything inside it, or on the model. 0 if none.
@@ -1473,6 +1515,7 @@
   }
 
   Simulation.readInputValue = function (p, v) {
+    if (p.shape.indexOf('records') >= 0) return readRecords(p, v);
     var want = p.shape.reduce(function (a, b) { return a * b; }, 1);
     var numbers = function (x) {
       return Array.isArray(x) ? x.every(numbers) : typeof x === 'number' && isFinite(x);
@@ -1539,7 +1582,7 @@
    */
   Simulation.readParameterFile = function (ref, doc) {
     var params = Simulation.inputParametersOf(ref);
-    var out = { values: {}, fills: {}, unknown: [], bad: [] };
+    var out = { values: {}, fills: {}, wraps: {}, unknown: [], bad: [] };
     (function walk(node, path) {
       Object.keys((node && node.variables) || {}).forEach(function (name) {
         var label = path.concat([name]).join('/');
@@ -1551,6 +1594,8 @@
         out.values[p.id] = v;
         var f = ((node && node.fill) || {})[name];
         if (f && p.kind === 'variable') out.fills[p.id] = f;
+        var w = Number(((node && node.wrap) || {})[name]);
+        if (w > 0 && p.kind === 'variable') out.wraps[p.id] = w;
       });
       Object.keys((node && node.submodels) || {}).forEach(function (s) {
         walk(node.submodels[s], path.concat([s]));
@@ -1669,7 +1714,7 @@
       runsHere: function (path) { return sim.runsHere(path); },
       clearParameters: function (path) { return sim.clearParameters(path); },
       inputValues: function (path) { return sim.inputValues(path); },
-      setInputValues: function (path, values, replace, fill) { return sim.setInputValues(path, values, replace, fill); },
+      setInputValues: function (path, values, replace, fill, wrap) { return sim.setInputValues(path, values, replace, fill, wrap); },
       stepPending: function () { return mine() && sim.stepPending(); },
       atStart: function () { return sim.atStart(); },
       isStale: function () { return mine() && sim.isStale(); },

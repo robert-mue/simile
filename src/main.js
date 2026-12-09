@@ -558,7 +558,7 @@
       var notes = got.problem ? [said({ message: got.problem }) + '.'] : [];
       if (got.parameters) {
         var given = Sienna.Simulation.readParameterFile(path, got.parameters);
-        Sienna.Simulation.setInputValues(path, given.values, true, given.fills);
+        Sienna.Simulation.setInputValues(path, given.values, true, given.fills, given.wraps);
         var told = [];
         if (given.unknown.length) told.push('not in this model: ' + given.unknown.join(', '));
         if (given.bad.length) told.push('not taken: ' + given.bad.join('; '));

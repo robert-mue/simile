@@ -482,7 +482,9 @@
           if (!bad) return;
           var words = !x.v.dims.length ? 'a single value'
             : x.v.dims.map(function (d, i) {
-              return d === 'var' ? (i ? 'lists' : 'a list') : (i ? 'arrays of ' : 'an array of ') + d;
+              return d === 'var' ? (i ? 'lists' : 'a list')
+                : d === 'records' ? (i ? 'arrays, one per record' : 'an array, one per record')
+                : (i ? 'arrays of ' : 'an array of ') + d;
             }).join(' of ');
           problems.push('"' + x.name + '" arrives in "' + tname + '" as ' + words
             + ': write it ' + written(x) + ', in the equation and wherever it is named');
@@ -1035,6 +1037,7 @@
     spec: function (subId) {
       var s = (this.m.submodels || {})[subId] || {};
       if (s.kind === 'population') return '[type=population]';
+      if (s.kind === 'records') return '[type=records]';
       if (s.kind === 'fixed-membership') {
         var n = String((s.props || {}).dimensions || '').trim();
         return '[count=[' + n + ']]';

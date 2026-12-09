@@ -171,6 +171,7 @@
     var words = v.dims.map(function (d, i) {
       var plural = i > 0;
       return d === 'var' ? (plural ? 'lists' : 'a list')
+        : d === 'records' ? (plural ? 'arrays, one per record' : 'an array, one per record')
         : (plural ? 'arrays of ' : 'an array of ') + d;
     });
     return words.join(' of ') + (v.dims[0] === 'var' ? ' (one value per instance or pairing)' : '');

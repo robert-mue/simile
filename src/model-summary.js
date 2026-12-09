@@ -34,6 +34,7 @@
     ids.forEach(function (id) {
       var s = subs[id] || {};
       if (s.kind === 'fixed-membership') has['fixed membership'] = true;
+      if (s.kind === 'records') has['membership by record'] = true;
       if (s.kind === 'population') has.population = true;
       if (s.parent) has['nested submodels'] = true;
       if (nodes.some(function (n) { return n && n.type === 'condition' && n.parent === id; })) has.conditional = true;

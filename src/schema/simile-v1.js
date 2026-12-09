@@ -233,6 +233,7 @@
             { value: 'single', label: 'Single' },
             { value: 'fixed-membership', label: 'Fixed array' },
             { value: 'population', label: 'Population' },
+            { value: 'records', label: 'By record' },
           ],
           // Simile's own words for each.
           explain: {
@@ -245,6 +246,11 @@
             population: 'Population submodel. Membership is controlled by the '
               + 'population symbols. It must contain at least one creation or '
               + 'immigration symbol for the population to have any members.',
+            // Simile's "membership by record" (2026-12-09).
+            records: 'Membership by record: one instance per record of data. Its '
+              + 'fixed parameters are given in a parameter file, one value per '
+              + 'record, and the number of records sets the number of instances. '
+              + 'A value leaving it is an array whose size is that number.',
           } },
         // `expression-list`, not `expression`, because Simile's membership is
         // per DIMENSION: `count=[4,44]` is a 4×44 grid of instances, two sizes
@@ -355,7 +361,7 @@
 
     // Membership kinds only. *Conditional* and *association* are INFERRED from
     // contents and role arcs, never stored (§4, decision #3).
-    submodelKinds: ['single', 'fixed-membership', 'population'],
+    submodelKinds: ['single', 'fixed-membership', 'population', 'records'],
 
     // =====================================================================
     // 3. GRAMMAR (§12) — starter set, NOT YET ENFORCED
@@ -833,6 +839,9 @@
           // An unknown, changing number: two shadow edges that do not close,
           // the open corners saying the membership is not fixed.
           population: { decoration: 'open-shadow', offset: 4, gap: 0.22 },
+          // As many as the data has records: a deck, but a short one, so it
+          // is not mistaken for a fixed array.
+          records: { decoration: 'stack', layers: 2, step: 5 },
         },
       },
     },

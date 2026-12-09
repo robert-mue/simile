@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <string>
+#include <vector>
 #include <map>
 #include <dllcalls.h>
 #include <backend.h>
@@ -338,6 +339,63 @@ int sx_param_fill(const char* nodeId, const unsigned char* bytes, int n) {
   return n;
 }
 
+// A file parameter with a level whose size comes from the data: membership by
+// record (2026-12-09; Simile's RECORDS, OWNSIZED in the slot). `values`: its
+// numbers (doubles), outermost first; `counts`: the size of each such level as
+// it is met, depth first (ints). Packed as Simile's own parameter file holds
+// it (`restore_param`, shank.cpp: a count before each records level, then
+// typed values) and handed to `paste_param_data`, as Simile's Tcl does after
+// reading a .spf. The submodel then has as many instances as records.
+// Returns nValues when taken; -2 when values and counts do not agree; 0 for
+// no slot.
+static bool packSized(int* dims, const unsigned char* values, int nValues, int& vi,
+                      const unsigned char* counts, int nCounts, int& ci, std::vector<unsigned char>& out) {
+  int* sub = dims;
+  int reps = 1;
+  while (*sub > 0) reps *= *sub++;
+  if (is_base_type(*sub)) {
+    int t = *sub, size = sizeOfType(t);
+    for (int i = 0; i < reps; ++i) {
+      if (vi >= nValues) return false;
+      double v;
+      memcpy(&v, values + (vi++) * sizeof v, sizeof v);
+      size_t at = out.size();
+      out.resize(at + size);
+      putNumber((char*)out.data() + at, t, v);
+    }
+    return true;
+  }
+  for (int i = 0; i < reps; ++i) {           // a level sized by the data
+    if (ci >= nCounts) return false;
+    int c;
+    memcpy(&c, counts + (ci++) * sizeof c, sizeof c);
+    size_t at = out.size();
+    out.resize(at + sizeof c);
+    memcpy(out.data() + at, &c, sizeof c);
+    int saved = *sub;
+    *sub = c;                                 // as restore_param reads it
+    bool ok = c > 0 && packSized(sub, values, nValues, vi, counts, nCounts, ci, out);
+    *sub = saved;
+    if (!ok && c > 0) return false;
+  }
+  return true;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int sx_param_sized(const char* nodeId, const unsigned char* values, int nValues,
+                   const unsigned char* counts, int nCounts) {
+  void* h = paramSlot(nodeId);
+  if (!h) return 0;
+  int* dims;
+  get_param_ptr_and_dims(h, &dims);
+  std::vector<unsigned char> holder;
+  int vi = 0, ci = 0;
+  if (!packSized(dims, values, nValues, vi, counts, nCounts, ci, holder)
+      || vi != nValues || ci != nCounts) return -2;
+  paste_param_data(h, holder.data());
+  return nValues;
+}
+
 // A VARIABLE parameter's values over time (eval INPUT only: its slot is a
 // VarParamData, shank.cpp): `nTimes` time points (doubles, in the run's own
 // time — days, as the session sends times — divided by `interval`), each
@@ -345,11 +403,14 @@ int sx_param_fill(const char* nodeId, const unsigned char* bytes, int n) {
 // `fill` says what the run sees: 0 the last point's values, 1 the closest
 // point's, 2 interpolated (USE_LAST, USE_CLOSEST, INTERPOLATE). Before the
 // first point, the parameter's own value (its equation, or a slider's).
+// `wrap` > 0: the points repeat every `wrap`, in the points' own units
+// (Simile's wrap time: 365 with an interval of a day repeats yearly).
 // Replaces any series it had. Returns perPoint when taken; otherwise how many
 // values a point holds, 0 for no slot, -1 for a shape not filled here.
 EMSCRIPTEN_KEEPALIVE
 int sx_param_series(const char* nodeId, const unsigned char* times, int nTimes,
-                    const unsigned char* values, int perPoint, int fill, double interval) {
+                    const unsigned char* values, int perPoint, int fill, double interval,
+                    double wrap) {
   void* h = paramSlot(nodeId);
   if (!h) return 0;
   int* dims;
@@ -362,6 +423,7 @@ int sx_param_series(const char* nodeId, const unsigned char* times, int nTimes,
   clear_time_point_elts(h);
   *get_fill_ptr(h) = fill;
   *get_interval_ptr(h) = interval > 0 ? interval : 1.0;
+  *get_wrap_ptr(h) = wrap > 0 ? wrap : 0.0;
   for (int p = 0; p < nTimes; ++p) {
     double when;
     memcpy(&when, times + p * sizeof when, sizeof when);

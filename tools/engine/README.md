@@ -660,3 +660,28 @@ is to tag releases from now on.
   C++, once, and did not happen again in 15 tries (10 generator runs, 5
   builds). Watch for it.
 
+
+## Wrap times and membership by record (2026-12-09)
+
+Two things a parameter file can now give the engine, both found in Jasper's
+GoMe_allin1 `model.spf` (models_from_others, `MIMES/`).
+
+- **Wrap time** (`wrap_time` in Simile's XML, `"wrap"` in ours): values over
+  time that repeat, in the times' own units (365 with an interval of a day:
+  every year). `sx_param_series` takes it as its last argument and sets the
+  slot's `wrapAroundPoint`; Simile's run-time library does the rest
+  (`VarParamData`, shank.cpp).
+- **Membership by record** (`type=records`; the app's kind `records`): a
+  submodel with one instance per record of data. Its fixed parameters have a
+  level sized by the data (Simile's `RECORDS`, `OWNSIZED` in the slot).
+  `sx_param_sized` takes the values and each such level's count and packs
+  them as Simile's own `.spf` holds them (a 4-byte count before each records
+  level, then typed values: `restore_param`), then hands them to
+  `paste_param_data`, as Simile's Tcl does; the model then has as many
+  instances as records. Simile's XML byte arrays for records are exactly
+  that layout (checked on all six in GoMe_allin1: 3701 and 4639 records).
+
+Only the run-time library changed (`bridge.cpp`); compiled models do not call
+these, so `KIT` stays. Checks: `file-params.py` 36/36 (three for wrap times,
+four for records, built in the app and run end to end); run values identical
+for all 72 catalogue models; round trip, grammar, fixtures, editor unchanged.

@@ -256,7 +256,7 @@
       var given = models[name].given;
       if (given) {
         var got = Sienna.Simulation.readParameterFile(pathOf(name), given);
-        Sienna.Simulation.setInputValues(pathOf(name), got.values, true, got.fills);
+        Sienna.Simulation.setInputValues(pathOf(name), got.values, true, got.fills, got.wraps);
       }
     });
     running = order.filter(function (name) { return !models[name].error; })[0] || null;

@@ -141,7 +141,10 @@ published runs):
     parameter given values over time in a parameter file, beside the model
     as `<model>.parameters.json`: `{"variables": {"T_data": [25.9, 22.9,
     …]}, "fill": {"T_data": "use_last"}}`, the values for times 0, 1, 2, …
-    (`use_last` holds each until the next). Scenarios, or regions that
+    (`use_last` holds each until the next). Values that repeat, a year of
+    daily values for a run of many years, add `"wrap": {"T_data": 365}`:
+    after time 365 they start again from time 0 (in the times' own units).
+    Scenarios, or regions that
     differ only in constants, are one model and a parameter file each. For
     now give those constants as variable parameters, not fixed ones (section
     5.3).
@@ -235,7 +238,11 @@ stock(s) **in the same submodel** (the same `parent`).
 "submodel1": { "kind": "fixed-membership", "parent": null, "label": "plant", "props": { "dimensions": "5" } }
 ```
 
-- `kind`: `"single"`, `"fixed-membership"` or `"population"`.
+- `kind`: `"single"`, `"fixed-membership"`, `"population"` or `"records"`
+  (membership by record: one instance per record of data, the number of
+  records being the number of values its fixed parameters are given in a
+  parameter file, `{"v": [1, 2, 3, 4]}` for four. A value leaving it is an
+  array, written `[v]`).
 - `parent`: the submodel it is in, or `null`.
 - `label`: its name, shown on the box.
 - `props`: `{ "dimensions": "5" }` for a fixed-membership submodel: the

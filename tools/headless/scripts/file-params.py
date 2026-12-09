@@ -2,7 +2,7 @@
 # exported as Simile's single-node param_type=file, refused a run while
 # values are missing, given them in the Parameters panel, run, and a
 # parameter file saved and loaded. Over http (tools/serve.py). PASS/FAIL lines.
-import json, os
+import base64, json, os, struct
 B='http://localhost:8731/'
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')) if '__file__' in globals() else '/home/user/Projects/simile'
 PL=open(ROOT+'/reference/catalogue/labour_by_priority1.pl', errors='replace').read()
@@ -120,6 +120,53 @@ await ev("$('.slx-params').last().parameters('instance')._clear()"); await sleep
 await ev("$('.slx-params').last().parameters('instance')._read(%s, 'ser.spf')" % json.dumps(txt)); await sleep(0.8)
 back = await ev("JSON.stringify(Sienna.Simulation.inputValues('models/ser'))")
 await check('loaded back with its fill', '"interpolate"' in back and '"3":20' in back, back)
+# Values that repeat (Simile's wrap time, 2026-12-09): 10, 20, 30 at times
+# 0, 1, 2, again every 3, so q = 2p cycles 20, 40, 60; and kept when saved.
+wrapped = json.dumps({'variables': {'p': {'0': 10, '1': 20, '2': 30}}, 'fill': {'p': 'use_last'}, 'wrap': {'p': 3}})
+await ev("$('.slx-params').last().parameters('instance')._read(%s, 'wrap.parameters.json')" % json.dumps(wrapped)); await sleep(0.8)
+r = await qs()
+await check('values over time repeat at their wrap time', r == 'ready 0:20 1:40 2:60 3:20 4:40 5:60 6:20 7:40 8:60', r)
+txt = await ev("$('.slx-params').last().parameters('instance')._fileText()")
+await check('the wrap time saved in the file', json.loads(txt).get('wrap') == {'p': 3}, txt)
+xml = '<?xml version="1.0"?><spf simile_version="7.5"><submodel label="top"><variables><byte_array label="p" type="REAL" wrap_time="3.0" interval="1.0*day"><value index="1" val="TIME"/><![CDATA[%s]]></byte_array></variables><submodels></submodels></submodel></spf>'
+blob = base64.b64encode(b''.join(struct.pack('<dd', t, v) for t, v in ((0, 5), (1, 6), (2, 7)))).decode()
+await ev("$('.slx-params').last().parameters('instance')._read(%s, 'wrap.spf')" % json.dumps(xml % blob)); await sleep(0.8)
+r = await qs()
+await check("Simile's wrap_time read from its XML", r == 'ready 0:10 1:12 2:14 3:10 4:12 5:14 6:10 7:12 8:14', r)
+# Membership by record (2026-12-09): a records submodel's fixed parameter is
+# given one value per record, and the number of records is the number of
+# instances. total = sum([v]), n = count([v]).
+await ev("""(()=>{const d=Sienna.Diagram.create('models/rec',{name:'rec'});
+  const s=d.addSubmodel({kind:'records',label:'rec',x:80,y:60,w:200,h:150});
+  const v=d.addNode('variable',{label:'v',parent:s,props:{paramKind:'fixed'},x:150,y:120});
+  const t=d.addNode('variable',{label:'total',props:{value:'sum([v])'},x:400,y:120}); d.addInfluence(v,t);
+  const n=d.addNode('variable',{label:'n',props:{value:'count([v])'},x:400,y:220}); d.addInfluence(v,n); return 1})()""")
+pl = await ev("Sienna.exportSimile.prolog(Sienna.userData.get('models/rec'))")
+await check('a records submodel exports as type=records', 'multiplication_spec=[type=records]' in pl, pl[:200])
+ps = await ev("JSON.stringify(Sienna.Simulation.inputParametersOf('models/rec').map(p=>[p.label,p.kind,p.shape]))")
+await check('its parameter is shaped one per record', ps == '[["rec/v","fixed",["records"]]]', ps)
+await ev("Sienna.documents.openOrShow(app, 'models/rec')"); await sleep(2)
+await ev("app.addPanel({title:'R', widget:'parameters', ref:'models/rec'})"); await sleep(1.2)
+async def rec_run():
+    await ev("(()=>{Sienna.Simulation.setSetting('runLength', 2); return Sienna.Simulation.viewFor('models/rec').loadOwn('models/rec').catch(e=>e.message)})()")
+    for i in range(120):
+        if await ev("Sienna.Simulation.status") in ('ready', 'error') and i > 4: break
+        await sleep(0.5)
+    return await ev("""(async()=>{const S=Sienna.Simulation; const cs=S.components;
+      const id=k=>Object.keys(cs).find(i=>cs[i].captpath==='/'+k);
+      const t=id('total'), n=id('n'); const rows=[];
+      const off=S.subscribe(e=>{ if(e.type==='data' && e.values && t in e.values) rows.push(e.values[t]+'/'+e.values[n]) });
+      S.addTarget('r1', t); S.addTarget('r2', n); await S.reset(); S.start();
+      for(let i=0;i<60 && S.status==='running';i++) await new Promise(r=>setTimeout(r,250));
+      off(); S.removeTarget('r1'); S.removeTarget('r2'); return S.status+' '+(rows[0]||'')})()""")
+await ev("$('.slx-params').last().parameters('instance')._read(%s, 'rec.parameters.json')" % json.dumps(json.dumps({'submodels': {'rec': {'variables': {'v': [1, 2, 3, 4]}}}}))); await sleep(0.8)
+r = await rec_run()
+await check('four records: total 10, n 4', r == 'ready 10/4', r)
+xml = '<?xml version="1.0"?><spf simile_version="7.5"><submodel label="top"><variables></variables><submodels><submodel label="rec"><variables><byte_array label="v" type="REAL"><value index="1" val="RECORDS"/><![CDATA[%s]]></byte_array></variables><submodels></submodels></submodel></submodels></submodel></spf>'
+blob = base64.b64encode(struct.pack('<i', 3) + struct.pack('<3d', 2, 2, 2)).decode()
+await ev("$('.slx-params').last().parameters('instance')._read(%s, 'rec.spf')" % json.dumps(xml % blob)); await sleep(0.8)
+r = await rec_run()
+await check("Simile's XML records: three, total 6", r == 'ready 6/3', r)
 # A variable parameter with no value but a range runs at the middle of it
 # (Robert, 2026-11-02): m in 2..8, r = 10m, so r = 50; not "needed".
 await ev("""(()=>{const d=Sienna.Diagram.create('models/mid',{name:'mid'});

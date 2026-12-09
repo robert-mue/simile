@@ -87,6 +87,10 @@ $.widget('sienna.parameters', $.sienna.widgetBase, {
   _shapeText(p) {
     if (p.unsized) return 'not given here: ' + p.unsized;
     if (!p.shape.length) return 'one number';
+    if (p.shape.indexOf('records') >= 0) {
+      return 'one value per record' + (p.shape.length > 1
+        ? ' (' + p.shape.map((d) => (d === 'records' ? 'records' : d)).join(' × ') + ')' : '');
+    }
     const n = p.shape.reduce((a, b) => a * b, 1);
     return n + ' values' + (p.shape.length > 1 ? ' (' + p.shape.join(' × ') + ')' : '');
   },
@@ -270,6 +274,7 @@ $.widget('sienna.parameters', $.sienna.widgetBase, {
       });
       at.variables[p.name] = given.values[p.id];
       if (given.fill[p.id]) (at.fill = at.fill || {})[p.name] = given.fill[p.id];
+      if ((given.wrap || {})[p.id]) (at.wrap = at.wrap || {})[p.name] = given.wrap[p.id];
     });
     return JSON.stringify($.extend({ simile: 'parameters', version: 1, model: this._modelName() }, top), null, 2) + '\n';
   },
@@ -321,9 +326,9 @@ $.widget('sienna.parameters', $.sienna.widgetBase, {
         return;
       }
     }
-    const { values, fills, unknown, bad } = Sienna.Simulation.readParameterFile(this._ref(), doc);
-    this._action('load', { file: fileName, values, fill: fills }, () => {
-      this._sim.setInputValues(this._ref(), values, true, fills);
+    const { values, fills, wraps, unknown, bad } = Sienna.Simulation.readParameterFile(this._ref(), doc);
+    this._action('load', { file: fileName, values, fill: fills, wrap: wraps }, () => {
+      this._sim.setInputValues(this._ref(), values, true, fills, wraps);
     });
     const told = [];
     if (unknown.length) told.push('not in this model: ' + unknown.join(', '));
@@ -411,6 +416,30 @@ $.sienna.parameters.prototype._fromSimileXml = function (text, skipped) {
       : type === 'FLAG' ? dv.getUint8(at) : dv.getInt32(at, true));
     const dimVals = kids(el, 'value').map((v) => v.getAttribute('val'));
     const timed = dimVals[0] === 'TIME';
+    if (!timed && dimVals.indexOf('RECORDS') >= 0) {
+      // Membership by record (2026-12-09): before a RECORDS level, the number
+      // of records (4 bytes), then that many of what follows; as Simile's
+      // run-time library packs it (restore_param, shank.cpp).
+      const data = Array.from(el.childNodes).filter((n) => n.nodeType === 4 || n.nodeType === 3)
+        .map((n) => n.nodeValue).join('');
+      const dv = view(data);
+      let at = 0;
+      const level = (i) => {
+        if (i === dimVals.length) { const x = read(dv, at); at += size; return x; }
+        const d = dimVals[i];
+        const n = d === 'RECORDS' ? (at += 4, dv.getInt32(at - 4, true)) : Number(d);
+        if (!(n >= 0)) throw new Error('shape');
+        return Array.from({ length: n }, () => level(i + 1));
+      };
+      try {
+        const out = level(0);
+        if (at !== dv.byteLength) throw new Error('size');
+        return out;
+      } catch (e) {
+        skipped.push(shown + ' (its values do not match its shape)');
+        return undefined;
+      }
+    }
     const dims = (timed ? dimVals.slice(1) : dimVals).map(Number);
     if (dims.some((d) => !(d > 0))) { skipped.push(shown + ' (a shape not read here)'); return undefined; }
     const per = dims.reduce((a, b) => a * b, 1);
@@ -443,7 +472,10 @@ $.sienna.parameters.prototype._fromSimileXml = function (text, skipped) {
         if (val !== undefined) node.variables[name] = val;
         const f = v.getAttribute('fill_method');
         if (f) node.fill[name] = String(f).toLowerCase();
-        if (Number(v.getAttribute('wrap_time') || 0)) skipped.push(shown + ': its repeat (wrap time) is ignored');
+        // Where the values repeat, in the times' own units (Simile's
+        // wrap_time; 365.0 with times in days: every year).
+        const w = Number(v.getAttribute('wrap_time') || 0);
+        if (w > 0) (node.wrap = node.wrap || {})[name] = w;
       } else {
         skipped.push(shown + ' (refers to the data file ' + (v.getAttribute('filename') || '?') + ')');
       }

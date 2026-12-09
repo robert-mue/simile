@@ -553,7 +553,9 @@
    * `list_local_index_meanings`): an association's roles' first — each
    * role, in order, its base and the submodels it leaves on the way,
    * outermost first, recursively — then its own: a fixed membership's
-   * sizes. 'var' for a population's.
+   * sizes. 'var' for a population's; 'records' for a membership by record
+   * (an array whose size is the data's number of records: Simile's
+   * get_all_dims, `[records]`, units `array(…,records)`).
    */
   function indexDims(model, subId, seen) {
     var s = (model.submodels || {})[subId];
@@ -569,6 +571,7 @@
     });
     if (s.kind === 'population') return dims.concat(['var']);
     if (s.kind === 'fixed-membership') return dims.concat(sizesOf(s));
+    if (s.kind === 'records') return dims.concat(['records']);
     return dims;
   }
 

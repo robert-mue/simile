@@ -305,12 +305,19 @@
               }
               want = g.values.length / g.times.length;
               r = self3._call('sx_param_series', 'number',
-                ['string', 'array', 'number', 'array', 'number', 'number', 'number'],
-                [id, bytes(g.times), g.times.length, bytes(g.values), want, g.fill || 0, interval]);
+                ['string', 'array', 'number', 'array', 'number', 'number', 'number', 'number'],
+                [id, bytes(g.times), g.times.length, bytes(g.values), want, g.fill || 0, interval, g.wrap || 0]);
             } else {
               want = g.values.length;
-              r = self3._call('sx_param_fill', 'number', ['string', 'array', 'number'],
-                [id, bytes(g.values), want]);
+              if (g.counts) {
+                // A level sized by the data (membership by record).
+                r = self3._call('sx_param_sized', 'number', ['string', 'array', 'number', 'array', 'number'],
+                  [id, bytes(g.values), want, new Uint8Array(new Int32Array(g.counts).buffer), g.counts.length]);
+                if (r === -2) r = 'its values do not fit its shape';
+              } else {
+                r = self3._call('sx_param_fill', 'number', ['string', 'array', 'number'],
+                  [id, bytes(g.values), want]);
+              }
             }
             now[id] = g.times ? 'series' : 'values';
             answer[path] = r === want ? 'ok'
