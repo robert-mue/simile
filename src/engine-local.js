@@ -104,10 +104,11 @@
   // nothing were kept, and the model is compiled again.
   //
   // KIT names what a compiled model is made against — Simile's headers and
-  // run-time library, clang's flags. Change it when any of those changes
-  // (tools/engine/build-runtime.sh, build-browser-tools.sh), so models
-  // compiled before are not used.
-  var KIT = '2026-10-16';
+  // run-time library, clang's flags, and Simile's generator, which writes the
+  // C++. Change it when any of those changes (tools/engine/build-runtime.sh,
+  // build-browser-tools.sh, a newer Simile), so models compiled before are not
+  // used. 2026-12-09: Simile 7.5.2 (its generator: pi, enum lookups, loops).
+  var KIT = '2026-12-09';
   var KEEP = 50;
   var db = null;
 

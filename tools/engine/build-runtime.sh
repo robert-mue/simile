@@ -23,6 +23,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/Run"
 cp "$SRC/Run/shank.cpp" "$SRC/Run/6d.h" "$WORK/Run/"
 for p in "$HERE"/patches/*.patch; do
+  [ -e "$p" ] || continue          # none: Simile's source has every fix (7.5.2)
   patch -s -d "$WORK" -p1 < "$p"
 done
 em++ -O2 -std=c++11 -I"$HERE/stubs" -I"$WORK/Run" -I"$SRC/Run" \

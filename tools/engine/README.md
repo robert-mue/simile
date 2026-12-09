@@ -16,6 +16,12 @@ step 2 spike, `page.html` with its own `engine-web.js`, kept its names).
 Simile's source is https://github.com/jal-frezie/simile (GPL v3). This folder keeps what the spikes
 need, because the scratch directory does not survive a reboot.
 
+**Which Simile: pinned to Jasper's releases** (Robert, 2026-12-09), not
+to his day-to-day commits and not frozen: each release is taken
+deliberately, as `MAINTAINING.md` ("Updating Simile") says, and recorded
+here. Now **7.5.2, commit `029bdaaf`** (2026-11-20), taken 2026-12-09
+(below). SimiLive, the app's fallback, should run the same release.
+
 **The Simile checkout lives at `~/Projects/simile-src`**, built as below: a
 separate clone, beside this repository and not in it. Both build scripts take
 it as their first argument. If it is missing, clone and build it again.
@@ -609,3 +615,38 @@ EZ502 Orders), which a pure lag needs. To fix: `tools/engine/MAINTAINING.md`.
    app's completeness check comparing the declared size with what
    `Diagram.valueAt` delivers (16 here). The builder (simile_build.py) now
    refuses the ambiguous name that caused the wrong wiring.
+
+## Simile 7.5.2 (2026-12-09)
+
+Moved from commit `444290c7` (2026-10-09) to Jasper's 7.5.2 release,
+`029bdaaf` ("Prepare for 7.5.2 release", 2026-11-20): the first update under
+the policy of pinning to his releases. His repository has no tags yet; he
+is to tag releases from now on.
+
+- **Our two run-time patches are gone**: his commit `0d9847d4` ("Fixes
+  from Claude") has both. `build-runtime.sh` now makes a run-time library
+  byte-for-byte the same as before, from his source alone, and skips an
+  empty `patches/`.
+- **The generator replacements still fit**: none of his Prolog changes
+  touch the predicates `headless.pl` and `struct_db.pl` replace, and the
+  version is still 7.5 (his Makefile).
+- **Rebuilt**: only `vendor/simile-generator/simile-generator.js` changed;
+  SWI-Prolog, clang and the model kit came out identical. `KIT` bumped.
+- **C++ (`generate-all.sh`)**: 64 of 67 catalogue models the same. Changed:
+  `SolarRadiationDNDCP` and `johadP`, whose `pi()` is now `acos(-1)`
+  (his `2d8437cc`), not 3.1415926535898: a difference of about 7e-15.
+  `oom2` now gets no C++: 7.5.2 cannot order its evaluations and raises a
+  design warning (`mixed_phase_loop` / `condition_outside_loop`, from his
+  rewrite of lookups into iteration submodels in `compile.pl`). It never
+  built in the page anyway; to report to Jasper as a possible regression.
+- **Run values (`run-values.py`)**: 54 of 72 ran, each repeating its values,
+  53 the same as before; `SolarRadiationDNDCP` differs (pi). The same 18 do
+  not run, for the same reasons.
+- **Pages and tests**: `file-params.py` 29 PASS, the grammar page (1392 of
+  1412), all 8 fixtures, all 19 editor tests. The two sample pages' C++ is
+  the same apart from its date, so their `.compiled.js` were not rebuilt (a
+  rebuild always differs: the date is compiled in).
+- **Not explained**: one build of `trees` with `build-model.sh` wrote no
+  C++, once, and did not happen again in 15 tries (10 generator runs, 5
+  builds). Watch for it.
+

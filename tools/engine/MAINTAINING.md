@@ -40,8 +40,9 @@ packs, as `build-runtime.sh` does for the C++.
 
 ## What you need
 
-- **The Simile checkout**, `~/Projects/simile-src`, at Simile commit
-  444290c7 (2026-10-09) when this was written. The scripts read its source
+- **The Simile checkout**, `~/Projects/simile-src`, at the release the app
+  is pinned to: 7.5.2, commit `029bdaaf`, since 2026-12-09 (it was
+  444290c7, 2026-10-09, when this was written). The scripts read its source
   only; building desktop Simile from it (README, step 1) is needed
   only to compare with what desktop Simile itself writes.
 - **emsdk** in `~/emsdk` (Emscripten 6.0.12). It also provides node and npm
@@ -123,7 +124,10 @@ C++ on purpose: then see "When the C++ changes on purpose".
 
 ## Updating Simile
 
-1. In the checkout: note the current commit (`git log -1`), then `git pull`.
+1. In the checkout: note the current commit (`git log -1`), then `git fetch`
+   and check out Jasper's new RELEASE (its tag, or before he tagged them,
+   his "Prepare for 7.5.x release" commit), never just his latest commit:
+   the app is pinned to his releases (Robert, 2026-12-09; README).
 2. Before rebuilding anything here, make the "before" results: the C++ with
    the old checkout (`SIMILE_SRC` pointing at a copy of it, or made before
    pulling) and `run-values.py` with the current vendored tools.
@@ -138,7 +142,9 @@ C++ on purpose: then see "When the C++ changes on purpose".
    should be explained by Jasper's commits (`git log <old>..` in the
    checkout).
 6. Bump `KIT` (`src/engine-local.js`), rebuild the sample pages'
-   `.compiled.js`, and record the Simile commit in `README.md`.
+   `.compiled.js` if their C++ changed (compare it, not the `.compiled.js`:
+   every build differs, the date is compiled in), and record the release and
+   its commit at the top of `README.md` and in a dated section at its end.
 
 ## The checks
 
