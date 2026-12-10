@@ -27,6 +27,9 @@ of his `model.spf`. NOT YET CHECKED against his Simile's results.
     (Robert's choice over units carried with the model):
     `tools/engine/generator/extra-units.pl`, copied by headless.pl into the
     preferences folder's Functions; vendor/simile-generator repacked (cbfd41d).
+  - The model file reference lists the new optional fields, `allAlias`,
+    `useUnits`, `useSofar`, a submodel's `fragmentOf`, and the two units
+    (c5be3a6).
   - All checks as before at each step (run values of the catalogue, crossings,
     file-params, round trip, grammar, fixtures, editor, check_patterns 12/12).
 - The run used FOUR TEMPORARY VALUES, in a scratch copy only (scratchpad scripts
