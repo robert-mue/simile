@@ -1,5 +1,6 @@
 // Simile's generator for the page: Simile's Prolog and function library and
-// this folder's headless.pl and struct_db.pl, as a classic script —
+// this folder's headless.pl, struct_db.pl and extra-units.pl, as a classic
+// script —
 //
 //   window.SIMILE_GENERATOR = { files: {path: base64} }
 //
@@ -22,7 +23,7 @@ function add(from, to, filter) {
 add(path.join(src, 'Prolog'), '/simile/Prolog', (n) => n.endsWith('.pl'));
 add(path.join(src, 'Functions'), '/simile/Functions');
 files['/simile/Makefile'] = fs.readFileSync(path.join(src, 'Makefile')).toString('base64');
-for (const f of ['headless.pl', 'struct_db.pl']) {
+for (const f of ['headless.pl', 'struct_db.pl', 'extra-units.pl']) {
   files['/gen/' + f] = fs.readFileSync(path.join(__dirname, f)).toString('base64');
 }
 fs.writeFileSync(out,

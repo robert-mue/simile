@@ -642,7 +642,9 @@ red element:
 
 - **A name the engine does not know** (`individuals`, `animals`, `USD`)
   stops the model being built. The app says only "Simile could not make C++
-  of this model", or that the C++ would not compile.
+  of this model", or that the C++ would not compile. Besides Simile's own
+  units, the app knows `mol` (`mole`) and `$` (`dollar`, `US$`), which
+  Simile does not define (Jasper Taylor's GoMe_allin1 needed them).
 - **A unit of time** (`1/year`, `kg/day`) is converted to the engine's own
   time unit, which is not a year, so a `/year` silently divides a rate by
   365 and the model runs with the wrong values.

@@ -118,6 +118,11 @@ to try things there than in the page:
     cd tools/engine/generator
     swipl headless.pl --structdb=prolog ~/Projects/simile-src <in .pl> <out .cpp>
 
+Units Simile does not define (`mol`, `$`) are in `extra-units.pl`, which
+`headless.pl` copies into the preferences folder's `Functions` at start-up,
+where Simile reads a user's own additions. Add a unit there, never in
+Simile's checkout.
+
 Then `pack.js`, and the checks for the generator (below). A speed-up must
 leave every model's C++ exactly as it was. A fix or a feature changes the
 C++ on purpose: then see "When the C++ changes on purpose".

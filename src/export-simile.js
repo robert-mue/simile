@@ -1063,7 +1063,7 @@
           'attached=[]', 'complete=true',
         ].concat(enabled ? [enabled] : [], [
           'name=' + atom('i' + (++this.infN)), 'role=[' + role + ']',
-        ])) + ',[]).');
+        ], a.useSofar ? ['use_sofar=1'] : [])) + ',[]).');
       segs.push(last);
 
       // Pair each segment with the next, under the boundary between them.

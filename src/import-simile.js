@@ -72,7 +72,8 @@
  * `spec` (the user's typed text beside the parsed value), `min_val` and
  * `max_val` on anything but a variable (a variable keeps them as its range),
  * `fill_colour`, `comment`, `course`, `curve`, `caption_offset`, `enum_types`,
- * `use_sofar`, `enabled_roles`. None is load-bearing for a run — question 6 of
+ * `enabled_roles`. (`use_sofar` was dropped too, until Jasper's GoMe_allin1
+ * showed it load-bearing: kept as an influence's `useSofar`.) None is load-bearing for a run — question 6 of
  * `NOTE-questions-for-developer.md` asks the developer to confirm that, and
  * until he does, dropping them silently would be the wrong shape of wrong. The
  * report lists what went.
@@ -123,7 +124,7 @@
   var BOOLEAN_TYPE = { condition: true, alarm: true };
 
   var DROPPED = ['spec', 'min_val', 'max_val', 'fill_colour', 'comment', 'course',
-    'curve', 'caption_offset', 'enum_types', 'use_sofar', 'enabled_roles',
+    'curve', 'caption_offset', 'enum_types', 'enabled_roles',
     'separate', 'complete', 'bounding_box', 'internal_extent', 'centre', 'along',
     'attached', 'name', 'role', 'multiplication_spec', 'units', 'value'];
 
@@ -1201,6 +1202,11 @@
           if (flat !== srcUnits.replace(/\s+/g, '')) useUnits[u.name] = g;
         });
         if (Object.keys(useUnits).length) el.useUnits = useUnits;
+        // Simile's "Use destination values made in same time step": the
+        // value as made so far this step (sofar(...)), which is what lets an
+        // iteration's alarm read the value its loop builds (GoMe_allin1's
+        // propagation_complete_p; without it, circular_evaluation).
+        if (String(a.p.use_sofar) === '1') el.useSofar = true;
         self.ours[id] = self.put('arc', el, null);
         // What the file says the consumer receives — kept for the check that
         // our rule (`Diagram.valueAt`) gives what Simile wrote

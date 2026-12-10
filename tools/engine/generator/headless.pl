@@ -59,8 +59,23 @@ settings(SimileDir, In, Out) :-
 	tmp_file(sim, Tmp),
 	make_directory(Tmp),
 	assertz(hl_setting(tmpdir, Tmp)),
+	extra_units(Tmp),
 	simile_version(SimileDir, Version),
 	assertz(hl_setting(version, Version)).
+
+%% Units Simile does not define, added for every model: extra-units.pl,
+%% beside this file, copied into the preferences folder's Functions, where
+%% Simile reads a user's own additions (inters.pl read_library_funx,
+%% 'Local'). Simile's checkout is never edited.
+extra_units(Pref) :-
+	hl_here(D),
+	atom_concat(D, '/extra-units.pl', From),
+	(exists_file(From) ->
+	    atom_concat(Pref, '/Functions', Fns),
+	    make_directory(Fns),
+	    atom_concat(Fns, '/extra-units.pl', To),
+	    copy_file(From, To)
+	; true).
 
 %% What Tcl calls to open a model and export its C++ (recorded, README).
 export_cpp :-
