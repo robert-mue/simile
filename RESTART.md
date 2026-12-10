@@ -4,6 +4,45 @@
 all three of the old Simile tutorials, and turned up the next big idea —
 embedded-widget pages. Brought up to date 2026-11-16.
 
+**STATE 2026-12-10: everything committed and pushed in simile and models_from_others,
+both trees clean; no release since 2026-11-23.** JASPER'S GoMe_allin1 NOW COMPILES IN THE
+PAGE (~30 s) AND RUNS (3 time units in 3.9 s, 451 values, no NaN), with all 69 values
+of his `model.spf`. NOT YET CHECKED against his Simile's results.
+- Done today, in order:
+  - The association rule as Jasper writes it (15f9415, Robert: "change it now,
+    revisit when he answers"): a fixed-size association (no condition, no
+    population or records behind a role) is Simile's `purge_size_cross_refs`,
+    found in Simile's own source (m_update.pl `get_unit_conversion`).
+  - Simile's "all instances" names, `all_x` (up_hierarchy; `Diagram.ALL`,
+    `Diagram.suppliedNames`); export as Simile 7.5 (version 11.5), since a 7.4
+    header made Simile add a true condition to each fixed-size association
+    (`adjust_to_11_5`), which the importer now does for older files (`adjustTo75`);
+    seven export faults found building his model (tabs in atoms, bracket creep on
+    passed-through terms, an arc crossing two associations, `useUnits`, `size()`
+    renamed, `fragmentOf` for delayf, numeric enum members) (38438fe).
+  - `use_sofar` kept (influence's `useSofar`): it was dropped as not load-bearing,
+    but it is; without it Simile refused the model with circular_evaluation in
+    `propagate`. Found by stripping attribute kinds from his file one at a time.
+    BallBerry4aP (catalogue) now builds too. Units `mol` and `$` for every model
+    (Robert's choice over units carried with the model):
+    `tools/engine/generator/extra-units.pl`, copied by headless.pl into the
+    preferences folder's Functions; vendor/simile-generator repacked (cbfd41d).
+  - All checks as before at each step (run values of the catalogue, crossings,
+    file-params, round trip, grammar, fixtures, editor, check_patterns 12/12).
+- The run used FOUR TEMPORARY VALUES, in a scratch copy only (scratchpad scripts
+  `gome-build2.py`, `gome-run.py`, gone after a reboot): `var2` twice, `var3`, and
+  `Choose Marine zone` = Shoal (no value in the model or the .spf).
+- `MIMES/NOTE-for-Jasper.md` (34e2339, 0f8f560): question 10 answered from Simile's
+  source, only confirmation needed; top-level `var2` is a relay (no equation, passes
+  `Interface_Settings` on); new questions 11 (his results from 3 time units, to
+  compare: some Biomass goes to -3.3 here), 12 (Choose Marine zone), 13 (units in a
+  model file, and `mol` in Simile). Robert sends it.
+- NEXT: wait for Jasper's answers. Then: compare values with his run; decide how
+  the app handles an empty variable passing on its one input (a relay, var2); save
+  his model as a model spec only once it runs without temporary values (his
+  question 9). Not documented in CLAUDE.md yet: `useSofar` (the reference lists
+  `allAlias`, `useUnits`, `fragmentOf`; add `useSofar` there too).
+
 **STATE 2026-12-09 (evening): everything committed and pushed in simile and
 models_from_others, both trees clean; no release since 2026-11-23.** Today's work ran
 in a session started in `~/Projects/models_from_others` (its transcript, not this
