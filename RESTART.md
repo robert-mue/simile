@@ -40,8 +40,7 @@ of his `model.spf`. NOT YET CHECKED against his Simile's results.
 - NEXT: wait for Jasper's answers. Then: compare values with his run; decide how
   the app handles an empty variable passing on its one input (a relay, var2); save
   his model as a model spec only once it runs without temporary values (his
-  question 9). Not documented in CLAUDE.md yet: `useSofar` (the reference lists
-  `allAlias`, `useUnits`, `fragmentOf`; add `useSofar` there too).
+  question 9).
 
 **STATE 2026-12-09 (evening): everything committed and pushed in simile and
 models_from_others, both trees clean; no release since 2026-11-23.** Today's work ran

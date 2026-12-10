@@ -403,7 +403,7 @@ something with an equation: a variable, a valve, a stock (for its initial
 value) or a population symbol. `alias` is the name the value has in that
 equation: always the source's `label`, without brackets.
 
-Three optional fields, mostly from models made in Simile:
+Four optional fields, mostly from models made in Simile:
 
 - `allAlias`: Simile's "all instances" name, where it is not
   `all_<alias>`. Where the submodel holding both ends of the influence has
@@ -413,6 +413,11 @@ Three optional fields, mostly from models made in Simile:
 - `useUnits`: by name, the units the equation takes a value in, where
   they differ from the source's own; Simile converts to them (`{"referring_Latitude": "rad"}`
   for a latitude in `deg` used in `cos`).
+- `useSofar`: `true` to take the value as made so far in this time step
+  (Simile's "Use destination values made in same time step"). It is what
+  lets an iteration's alarm read the value its own loop is building
+  (`propagation_complete_p` reading `step_count` in GoMe_allin1); without
+  it Simile reports a circular evaluation and the model does not build.
 - A submodel's `fragmentOf`: the element whose equation uses a fragment
   function (`delayf`), whose submodel Simile's editor made. It is kept
   beside that element and written back as part of its equation.
