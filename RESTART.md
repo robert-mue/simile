@@ -32,9 +32,22 @@ of his `model.spf`. NOT YET CHECKED against his Simile's results.
     (c5be3a6).
   - All checks as before at each step (run values of the catalogue, crossings,
     file-params, round trip, grammar, fixtures, editor, check_patterns 12/12).
-- The run used FOUR TEMPORARY VALUES, in a scratch copy only (scratchpad scripts
-  `gome-build2.py`, `gome-run.py`, gone after a reboot): `var2` twice, `var3`, and
-  `Choose Marine zone` = Shoal (no value in the model or the .spf).
+- SAVED as model specs in models_from_others `MIMES/` (b8af013; its README):
+  `GoMe_allin1.json`, his model as his file is (opens; var2 twice and var3 red, so it
+  does not run), and `GoMe_allin1-trial.json`, with temporary values so that it runs
+  (listed in its metadata: the three var2/var3 pass on their one input, as the
+  top-level var2 does in Simile), each with a `.parameters.json` (model.spf's 69
+  values + `Choose_Marine_zone` = 2, Shoal). The trial runs 10 time units with
+  `check_models.py --parameters`, no NaN. Delete the trial copy once Jasper answers
+  questions 8 and 12.
+- check_models' summary of a value inside two or more submodels read "NaN to NaN"
+  (Number() of an array); fixed (5496d93). Robert's recorded values with nested
+  values will say CHANGED: expected, `--save` records them.
+- OPEN, drawing faults from the import in both copies (do not stop the run): the
+  delayf fragment submodel's contents drawn outside its box (`placeFragments`
+  places the submodel, not its contents); two influences "must end at something
+  that carries an equation": into the alarm `propagation_complete_p` (probably our
+  grammar rule wrong, Simile builds it) and into the submodel `Choices_Name`.
 - `MIMES/NOTE-for-Jasper.md` (34e2339, 0f8f560): question 10 answered from Simile's
   source, only confirmation needed; top-level `var2` is a relay (no equation, passes
   `Interface_Settings` on); new questions 11 (his results from 3 time units, to
