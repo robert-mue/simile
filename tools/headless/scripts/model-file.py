@@ -62,7 +62,18 @@ CHECK = r"""(async () => {
   const out = {unplaced, incomplete, grammar, exportErr, withUnits, clamped, run: null, params: []};
   const summary = v => {   // a population's or a fixed membership's values, in one line
     if (typeof v === 'string') { try { v = JSON.parse(v); } catch (x) {} }
-    if (v && typeof v === 'object') { const n = Object.keys(v).length; const xs = Object.values(v).map(Number); v = n + ' values' + (n ? ', ' + Math.min(...xs) + ' to ' + Math.max(...xs) : ''); }
+    if (v && typeof v === 'object') {
+      // A value inside two or more submodels is nested (an array of arrays):
+      // its numbers are the leaves, an empty instance (null) left out. A flat
+      // one is summed up as before, so values recorded as right still match.
+      const n = Object.keys(v).length, nested = Object.values(v).some(x => x && typeof x === 'object');
+      const xs = [];
+      (function leaves(x) { if (x && typeof x === 'object') Object.values(x).forEach(leaves); else if (!(nested && x == null)) xs.push(Number(x)); })(v);
+      let lo = Infinity, hi = -Infinity, nan = false;   // no Math.min(...xs): millions overflow the stack
+      xs.forEach(x => { if (x !== x) nan = true; else { if (x < lo) lo = x; if (x > hi) hi = x; } });
+      if (nan) lo = hi = NaN;                            // as Math.min / max say it
+      v = n + ' values' + (nested ? ' (' + xs.length + ' numbers)' : '') + (xs.length ? ', ' + lo + ' to ' + hi : '');
+    }
     return v;
   };
   const wanted = (cp) => !__series.length || __series.includes(cp.replace(/^\//, '')) || __series.includes(cp.split('/').pop());
