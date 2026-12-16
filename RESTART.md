@@ -4,9 +4,18 @@
 all three of the old Simile tutorials, and turned up the next big idea —
 embedded-widget pages. Brought up to date 2026-11-16.
 
-**STATE 2026-12-16: models_from_others committed and pushed; no release since 2026-11-23.**
-The session's discussion is written up in **`NOTE-mimes-and-modules.md`** (GoMe_allin1,
-MIMES from its description, optional modules, module interfaces, connecting modules).
+**STATE 2026-12-16: everything committed and pushed in simile and models_from_others,
+both trees clean; no release since 2026-11-23.** The session's discussion is written up
+in **`NOTE-mimes-and-modules.md`** (292f922; GoMe_allin1, MIMES from its description,
+optional modules, module interfaces, connecting modules). Robert may share that note
+with the MIMES team: keep other material out of it.
+- GPU for MIMES (Robert asked, 2026-12-16; answer only, nothing built): the grid and
+  the other dense arrays are GPU-friendly, but at a regional size (hundreds to a few
+  thousand cells) a single run is too small and too serial (RK4 stages, daily steps)
+  to gain. Where it pays: ensembles and calibration, a "run" dimension on every array.
+  Order agreed in principle: time a single run once the variables are in; then runs in
+  parallel on the processor's cores; a GPU only for thousands of runs or a much finer
+  grid (e.g. a generator writing JAX, fitting NOTE-jupyter's Python package).
 - MIMES REBUILT FROM ITS MODEL DESCRIPTION (Robert, 2026-12-15): the document
   (`MIMES_model_description.pdf`, 117 pages) in models_from_others
   `MIMES/math_version/`, with `build_mimes.py`, which writes `MIMES_math.json`
