@@ -4,6 +4,30 @@
 all three of the old Simile tutorials, and turned up the next big idea —
 embedded-widget pages. Brought up to date 2026-11-16.
 
+**STATE 2026-12-16: models_from_others committed and pushed; no release since 2026-11-23.**
+The session's discussion is written up in **`NOTE-mimes-and-modules.md`** (GoMe_allin1,
+MIMES from its description, optional modules, module interfaces, connecting modules).
+- MIMES REBUILT FROM ITS MODEL DESCRIPTION (Robert, 2026-12-15): the document
+  (`MIMES_model_description.pdf`, 117 pages) in models_from_others
+  `MIMES/math_version/`, with `build_mimes.py`, which writes `MIMES_math.json`
+  (00a56ac). NEVER look at GoMe_allin1 for it: the two are to be compared later.
+  - Step 1 done, the submodel structure: a single submodel per dimension and section
+    (comment = section number and the symbols that will live there), a
+    fixed-membership submodel per set of indices (161), and associations for
+    predator-prey pairs (`Pairs`) and cell to cell (`Neighbours`), 7, each with a
+    condition `"true"` for now. Region-dependent sizes are placeholders; groups,
+    sectors and channels are the document's examples. Passes check_models.py.
+  - NEXT: the variables, section by section, each with its CONCEPT in its comment
+    (`B_s,c`: biomass, of group s, in cell c, per cell), noting which values cross
+    between sections.
+- PARKED: optional modules (conditional submodels, or a model assembled from a
+  subset of sections; Robert is not keen on switches inside equations). Decided so
+  far: a module's interface is only what it REQUIRES, each with the value to use
+  when no module that could provide it is present; no "provides" list. Matching
+  across modules by shared names does not scale: mapping by the assembler and/or a
+  shared ontology (ARIES-like), open.
+- Kept as a memory too (`mimes-math-version`).
+
 **STATE 2026-12-10: everything committed and pushed in simile and models_from_others,
 both trees clean; no release since 2026-11-23.** JASPER'S GoMe_allin1 NOW COMPILES IN THE
 PAGE (~30 s) AND RUNS (3 time units in 3.9 s, 451 values, no NaN), with all 69 values
