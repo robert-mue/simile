@@ -4,8 +4,35 @@
 all three of the old Simile tutorials, and turned up the next big idea —
 embedded-widget pages. Brought up to date 2026-11-16.
 
-**STATE 2026-12-16: everything committed and pushed in simile and models_from_others,
-both trees clean; no release since 2026-11-23.** The session's discussion is written up
+**STATE 2026-12-17: everything committed and pushed in simile and models_from_others,
+both trees clean; no release since 2026-11-23.**
+- MIMES STRUCTURE REORGANISED BY ENTITY (Robert, 2026-12-16, after looking at the
+  diagram; models_from_others eb60437): no dimension of disaggregation duplicated.
+  Each combination of dimensions is ONE fixed-membership submodel (one `Cells`, one
+  `Groups` inside it, ...); the document's sections are single submodels inside each
+  combination they have quantities over, the same name everywhere (a section is a
+  slice across entities); each section's scalars in a box at the top level;
+  `Neighbours` and `Pairs` defined once. The three thematic submodels are gone.
+  - TWO VARIANTS for Robert to choose between (he was unsure): pairings of two
+    independent kinds of thing (unit x cell, sector x sector, project x cell,
+    closure x cell and x sector, I-O x I-O) nested (`MIMES_math_nested.json`;
+    `Cells` then appears 4 times) or as associations (`MIMES_math_associations.json`;
+    `Cells` once, longer role arrows). Both pass check_models.py. OPEN: his choice.
+  - Robert: plug-and-play modularity works entity-first too: a module goes INTO the
+    one `Cells` (written for one cell); one whose quantities have several dimensions
+    goes in as several pieces. Modules still parked.
+  - Robert's idea: one internal representation, alternative external ones (by entity
+    / by concern), switchable. Feasible: every variable has an entity and a section.
+- GoMe_allin1's SUBMODELS ONLY, for comparison (24e0589): `MIMES/GoMe_allin1-submodels.json`
+  by `make_submodels_only.py` (submodels, roles, conditions made "true" with the
+  original in the comment, Jasper's layout). Draws; does not compile (records
+  submodels empty). Its way with cells is a THIRD one: `Marine_Locations` once at the
+  top, and in each module a copy that is an association with it (`ML_for_Act`,
+  `Identity_FG`, ...), apparently one-to-one (not checked).
+- NEXT for MIMES: Robert picks a variant; then the variables, section by section, each
+  with its concept in its comment.
+
+**Earlier, 2026-12-16:** The session's discussion is written up
 in **`NOTE-mimes-and-modules.md`** (292f922; GoMe_allin1, MIMES from its description,
 optional modules, module interfaces, connecting modules). Robert may share that note
 with the MIMES team: keep other material out of it.
