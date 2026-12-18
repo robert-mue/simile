@@ -126,6 +126,17 @@ footing (`src/widgets/grid.js` is the first).
   with `--view-submodels` a single submodel named after the view (a flow
   goes with its stock). `vensim_sim.py` gained DELAY N (material: stage
   contents) and `--every 1` (a series, `__series__`).
+- **Stella models** (Robert, 2026-12-18: David Wheat's MacroLab Lite, for the
+  CORE Econ course): `tools/stella/stmx2json.py` converts a Stella `.stmx`
+  (XMILE) into a model spec, through `simile_build.py` (influences from the
+  equations). Stella's positions (x, y the top left where a width is given);
+  a module a single submodel, its `connect`s its inputs' equations (an
+  unconnected input 0, noted); groups (sectors) left out; graphical functions
+  `interpolate`; SMTH1, TREND and INIT made of STOCKS (named after what they
+  stand for); Stella's `//` (0 where the divisor is 0) written out, never
+  copied (Simile's `//` is integer division); a uniflow `max(0, …)`;
+  non-negative stocks and units listed in the model's comment. Euler only.
+  Models in models_from_others `macroeconomics/`.
 - **A published model reproduced** (Robert, 2026-11-21: "in a year's time,
   will it be straightforward?"): `examples/papers/coral/` — the coral
   acclimation model of Raharinirina et al. 2022, its generator from the
