@@ -4,8 +4,8 @@
 all three of the old Simile tutorials, and turned up the next big idea —
 embedded-widget pages. Brought up to date 2026-11-16.
 
-**STATE 2026-12-18: everything committed and pushed in simile and models_from_others,
-both trees clean; no release since 2026-11-23.**
+**STATE 2026-12-19: everything committed and pushed in simile and models_from_others,
+both trees clean; no release since 2026-11-23. Nothing new in either since 2026-12-18.**
 - STELLA MODELS (Robert, 2026-12-18: David Wheat's MacroLab Lite, to persuade the CORE
   Econ course, core-econ.org, to include System Dynamics): new converter
   `tools/stella/stmx2json.py` (55b9d21; CLAUDE.md "Stella models"). Collection
