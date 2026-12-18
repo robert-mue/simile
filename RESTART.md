@@ -4,8 +4,22 @@
 all three of the old Simile tutorials, and turned up the next big idea —
 embedded-widget pages. Brought up to date 2026-11-16.
 
-**STATE 2026-12-17: everything committed and pushed in simile and models_from_others,
+**STATE 2026-12-18: everything committed and pushed in simile and models_from_others,
 both trees clean; no release since 2026-11-23.**
+- STELLA MODELS (Robert, 2026-12-18: David Wheat's MacroLab Lite, to persuade the CORE
+  Econ course, core-econ.org, to include System Dynamics): new converter
+  `tools/stella/stmx2json.py` (55b9d21; CLAUDE.md "Stella models"). Collection
+  models_from_others `macroeconomics/` (24a66d7, README there).
+  - Robert's file = the exchange's "MacroLab Lite SS": modules, bank module `B`
+    connected to nothing (NaN), work in progress. Wheat's page has 143 items, only 3
+    downloadable; MLL24 is an online sim only.
+  - `LiteSDCsp` is THE ONE TO SHOW: one model, 9 stocks, no modules, 100 years,
+    switch `equilibrium`. Passes check_models; with equilibrium = 1 every stock holds
+    exactly (the policy rate falls 1/yr: the model's own, nothing uses it). Not
+    compared with Stella (none here).
+  - OPEN: permission/licence (ask Wheat; he may also send MLL24).
+
+**Earlier, 2026-12-17:**
 - MIMES STRUCTURE REORGANISED BY ENTITY (Robert, 2026-12-16, after looking at the
   diagram; models_from_others eb60437): no dimension of disaggregation duplicated.
   Each combination of dimensions is ONE fixed-membership submodel (one `Cells`, one
