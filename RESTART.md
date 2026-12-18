@@ -6,6 +6,8 @@ embedded-widget pages. Brought up to date 2026-11-16.
 
 **STATE 2026-12-19: everything committed and pushed in simile and models_from_others,
 both trees clean; no release since 2026-11-23. Nothing new in either since 2026-12-18.**
+The whole session of 2026-12-09 to 19 (GoMe_allin1, MIMES, Stella) as a PDF, outside the
+repositories: `~/Documents/claude-sessions/simile-session-2026-12-09-to-19.pdf` (private).
 - STELLA MODELS (Robert, 2026-12-18: David Wheat's MacroLab Lite, to persuade the CORE
   Econ course, core-econ.org, to include System Dynamics): new converter
   `tools/stella/stmx2json.py` (55b9d21; CLAUDE.md "Stella models"). Collection
