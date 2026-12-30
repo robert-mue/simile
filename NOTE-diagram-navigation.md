@@ -80,6 +80,21 @@ always drawn (step 4).
 Add a toggle to the view bar, **influences: when readable / always**, starting
 at "when readable".
 
+**Built 2026-12-30.** `_applyInfluences` in diagram.js, run from
+`_applyNames` (so on every zoom and pan), on a resize and when the selection
+changes; option `influences` (`'readable'` / `'always'`).
+- Each influence's scale (the smaller of its two ends') and its ends' boxes
+  are noted when it is drawn; on each zoom or pan only those whose answer
+  changed are written. nkometou: 2604 influences, none drawn at Fit.
+- **Ports go with their influences**: a port that only hidden influences pass
+  through is hidden too. Not in the spec, but without it rows of orphan
+  ports were left along the boundaries.
+- The toggle is one short button, **all influences**, pressed when on: a
+  longer label wrapped the view bar onto a second row in a narrow panel.
+- A hidden influence, and its port, cannot be pressed: zoom in, or turn on
+  all influences, to drag a port or bend an arrow. `two-views.py` turns them
+  on for its port drag.
+
 ### 3. Submodel background: hue for kind, lightness for depth
 
 This replaces the pale blue in `_submodelFill`. Each level in is a step darker.

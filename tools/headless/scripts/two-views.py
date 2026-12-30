@@ -89,6 +89,9 @@ sd = await ev('__box(1)')
 check('resize: the new size after the drop', abs(sd[2]-sm[2]) < 2 and abs(sd[3]-sm[3]) < 2, (sm, sd))
 
 await unwritten()
+# The port's influence may be hidden at this zoom (NOTE-diagram-navigation.md,
+# step 2: an influence and its ports wait for readable names): all of them on.
+await ev("__P().forEach(p=>{const b=p[0].querySelector('[data-act=influences]'); if (b.getAttribute('aria-pressed')!=='true') b.click()}); 1")
 pk = 'ports/submodel1/node1'
 pa = await centre(0, '[data-port="%s"]' % pk); pb = await centre(1, '[data-port="%s"]' % pk)
 await press_move(pa[0], pa[1], [(pa[0], pa[1]+s) for s in (5, 15, 30)])

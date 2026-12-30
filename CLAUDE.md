@@ -228,7 +228,10 @@ footing (`src/widgets/grid.js` is the first).
   **`NOTE-diagram-navigation.md`**, its prototype in `prototypes/`): what is
   drawn depends on the zoom, nothing moves when you zoom, view only. Built in
   order, one commit a step. Step 1 (names all or none, when readable;
-  submodel names held readable inside) is `_applyNames` in diagram.js.
+  submodel names held readable inside) is `_applyNames` in diagram.js;
+  step 2 (influences, and ports only they use, drawn when the names at both
+  ends show and one end is in view; the view bar's "all influences") is
+  `_applyInfluences`.
 - `src/widgets/index.js` — the widget **manifest**. A widget's `src` is resolved
   relative to `index.html`, so use `src/widgets/<name>.js`. Each widget's
   `role` (`diagram`, `run-control`, `display`) decides which collection it

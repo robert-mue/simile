@@ -66,6 +66,11 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     placeNamePixels: 11,
     /** ...or smaller, down to this, to fit the box's width; below, hidden. */
     placeNameFit: 8.5,
+    /**
+     * Influences (step 2): `'readable'`, drawn only when the names at both
+     * ends show and one end is in view; or `'always'`. The view bar toggles it.
+     */
+    influences: 'readable',
   },
 
   // A name's size in world units at scale 1: `.slx-label` in styles.css.
@@ -119,7 +124,7 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     this._buildViewBar();
     if (this.options.tools === 'view') {
       this._palette.hide();
-      this._viewBar.find('.slx-select-group, [data-tool="select:box"]').hide();
+      this._viewBar.find('.slx-select-group, [data-tool="select:box"], .slx-influences-toggle').hide();
     }
     this._buildCanvas();
     this._bindView();
@@ -250,7 +255,7 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
 
   _syncPalette() {
     // Both bars hold armable tools, so both show which one is armed.
-    this._palette.add(this._viewBar).find('button').each((i, b) => {
+    this._palette.add(this._viewBar).find('button[data-tool]').each((i, b) => {
       $(b).toggleClass('slx-active', $(b).attr('data-tool') === this._tool);
     });
     this.element.toggleClass('slx-placing', !!this._tool && this._tool !== 'select:box');
@@ -281,6 +286,10 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     cmd('fit', 'fit', 'Zoom to fit the whole model in the panel');
     cmd('reset', '100%', 'Back to the default zoom level');
     cmd('recentre', 're-centre', 'Centre the model without changing the zoom');
+    this._influencesButton = cmd('influences', 'all influences',
+      'Draw every influence arrow. When off, an influence is drawn only where the names at its ends can be read')
+      .addClass('slx-influences-toggle');
+    this._syncInfluencesButton();
 
     $('<span class="slx-palette-group slx-select-group">').text('select').appendTo(bar);
     $('<button type="button" data-tool="select:box">')
@@ -303,9 +312,20 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
           case 'fit':       this._fit(true); break;
           case 'reset':     this._restoreDefault(); break;
           case 'recentre':  this._recentre(); break;
+          case 'influences':
+            this.options.influences = this.options.influences === 'always' ? 'readable' : 'always';
+            this._syncInfluencesButton();
+            this._applyInfluences();
+            break;
         }
       },
     });
+  },
+
+  _syncInfluencesButton() {
+    if (!this._influencesButton) return;
+    const on = this.options.influences === 'always';
+    this._influencesButton.toggleClass('slx-active', on).attr('aria-pressed', String(on));
   },
 
   /** The panel centre in client coordinates — the anchor the buttons zoom about. */
@@ -624,6 +644,47 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
       names.forEach((t) => { t.style.visibility = hidden ? 'hidden' : ''; });
     });
     this._applyPlaceNames();
+    this._applyInfluences();
+  },
+
+  /**
+   * Influences wait for the names (NOTE-diagram-navigation.md, step 2): one is
+   * drawn only when the names at BOTH its ends show (`_nameHidden` of the
+   * smaller of their scales, fixed when it was drawn) and at least ONE end is
+   * in view, so arrows that only pass across the view are left out. Flows and
+   * role arcs are always drawn, and so are the influences of what is
+   * selected. Its hit strip goes with it (`visibility`: not pressable), and
+   * so does a port that only hidden influences pass through.
+   * Only what changed is written.
+   */
+  _applyInfluences() {
+    const list = this._influences;
+    if (!list || !list.length) return;
+    const always = this.options.influences === 'always';
+    const sel = new Set(this._sel);
+    const v = this._view;
+    // The view in world units, the panel's size read once and on a resize.
+    let size = this._viewSize;
+    if (!size) {
+      size = { w: this._svg.clientWidth, h: this._svg.clientHeight };
+      if (size.w) this._viewSize = size;      // not kept while the panel is not shown
+    }
+    const x0 = -v.x / v.k, y0 = -v.y / v.k;
+    const x1 = x0 + size.w / v.k, y1 = y0 + size.h / v.k;
+    const seen = (b) => b.cx + b.w / 2 >= x0 && b.cx - b.w / 2 <= x1 && b.cy + b.h / 2 >= y0 && b.cy - b.h / 2 <= y1;
+    list.forEach((r) => {
+      const show = always || sel.has(r.id) || sel.has(r.from) || sel.has(r.to)
+        || (!this._nameHidden(r.scale) && (seen(r.a) || seen(r.z)));
+      if (r.shown === show) return;
+      r.shown = show;
+      r.els.forEach((el) => { el.style.visibility = show ? '' : 'hidden'; });
+    });
+    (this._influencePorts || []).forEach((p) => {
+      const show = p.arcs.some((r) => r.shown);
+      if (p.shown === show) return;
+      p.shown = show;
+      p.el.style.visibility = show ? '' : 'hidden';
+    });
   },
 
   /** Whether names drawn at scale `s` are too small to read at this zoom. */
@@ -757,6 +818,9 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     const d = this._diagram();
     this._LAYERS.forEach((n) => { this._layer[n].textContent = ''; });
     this._nameScales = new Map();             // scale -> the names drawn at it
+    this._influences = [];                    // what `_applyInfluences` decides on
+    this._influenceById = new Map();
+    this._influencePorts = [];                // ports only influences pass through
     if (!d) {
       this._layer.labels.appendChild(
         this._text(20, 30, 'No model at ' + (this._bound() ? this._ref() : this.options.path), 'slx-empty')
@@ -836,6 +900,7 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
         .forEach((el) => el.classList.add('slx-arc-selected'));
     });
     this._drawRings(d);
+    this._applyInfluences();
   },
 
   /**
@@ -1459,6 +1524,16 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     // Only a role arrow can be incomplete (unnamed); asking for every arc
     // would parse nothing, but costs a lookup per segment.
     const red = arc.type === 'role' && this._incomplete(d, id);
+    // An influence's paths and hit strips, shown or hidden together.
+    const els = arc.type === 'influence' && this._influences ? [] : null;
+    if (els) {
+      const r = {
+        id, from: arc.from, to: arc.to, els, shown: true, a: boxA, z: boxZ,
+        scale: Math.min(d.scaleOf(arc.from), d.scaleOf(arc.to)),
+      };
+      this._influences.push(r);
+      this._influenceById.set(id, r);
+    }
 
     this._segmentPaths(arc, pts, bow, boxA, boxZ, kz).forEach((dAttr, i) => {
       if (!dAttr || seg.hidden[i]) return;
@@ -1487,6 +1562,7 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
       if (!curved) hit.addEventListener('pointerdown', (e) => this._throughStrip(e, d, id));
       hit.addEventListener('dblclick', (e) => this._openUnder(e, d));
       this._layer.arcs.appendChild(hit);
+      if (els) els.push(hit);
 
       const path = this._el('path', {
         class: 'slx-arc slx-arc-' + arc.type + (crossings ? ' slx-arc-split' : '')
@@ -1499,6 +1575,7 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
       this._scaled(path, k);
       if (last) path.setAttribute('marker-end', 'url(#' + marker + ')');
       this._layer.arcs.appendChild(path);
+      if (els) els.push(path);
     });
 
     // An arc type may carry a label — in this notation only `role` does (§14),
@@ -1788,6 +1865,11 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
 
     h.addEventListener('pointerdown', (e) => this._beginPortDrag(e, d, port));
     this._layer.overlay.appendChild(h);
+    // A port only influences pass through goes when they all do.
+    const byId = this._influenceById;
+    if (byId && port.arcs.every((a) => byId.has(a))) {
+      this._influencePorts.push({ el: h, arcs: port.arcs.map((a) => byId.get(a)), shown: true });
+    }
   },
 
   _beginPortDrag(e, d, port) {
@@ -2314,7 +2396,12 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     this._layer.arcs.appendChild(layer);
     return ids.map((a) => {
       const arc = d.get(a);
-      this._layer.arcs.querySelectorAll('[data-id="' + a + '"]').forEach((el) => { el.style.display = 'none'; });
+      // One hidden as unreadable (`_applyInfluences`) stays hidden while it moves.
+      let unread = false;
+      this._layer.arcs.querySelectorAll('[data-id="' + a + '"]').forEach((el) => {
+        el.style.display = 'none';
+        if (el.style.visibility === 'hidden') unread = true;
+      });
       const chain = d.arcPoints(a);
       const mid = chain.slice(1, -1);
       const seg = this._segments(d, a, arc, chain);
@@ -2325,6 +2412,7 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
       const paths = [];
       for (let i = 0; i <= mid.length; i++) {
         const path = this._scaled(this._el('path', { class: cls, 'data-ghost-for': a, 'data-segment': i }), ks[i] || 1);
+        if (unread) path.style.visibility = 'hidden';
         if (i === seg.lastShown) path.setAttribute('marker-end', 'url(#' + marker + ')');
         layer.appendChild(path);
         paths.push(path);
@@ -2869,6 +2957,8 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
    * where the threshold is.
    */
   _onResize() {
+    this._viewSize = null;                   // the view's extent, for the influences
+    this._applyInfluences();
     const thumb = this._panel().hasClass('slx-panel--thumb');
     const crossed = thumb !== !!this._thumb;
     this._thumb = thumb;

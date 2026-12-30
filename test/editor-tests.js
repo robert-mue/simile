@@ -217,6 +217,12 @@
     Object.assign(t.inst.options, { namePixels: 8, placeNamePixels: 11, placeNameFit: 8.5 });
     t.inst._applyView();
   }
+  /** The view at zoom k with the world point (x, y) at the panel's centre. */
+  function centred(t, k, x, y) {
+    var svg = t.inst._svg;
+    t.inst._view = { k: k, x: svg.clientWidth / 2 - x * k, y: svg.clientHeight / 2 - y * k };
+    t.inst._applyView();
+  }
   /** The view at zoom k, its origin where it is. */
   function zoom(t, k) {
     t.inst._view.k = k;
@@ -628,6 +634,66 @@
         t.check(!t.inst._svg.querySelector('text[data-held-for="' + n + '"]'), 'held: and has no copy');
         zoom(t, 2);
         t.check(!t.inst._svg.querySelector('text[data-held-for="' + s + '"]'), 'true size again: the copy gone');
+      },
+    },
+    {
+      name: 'influences wait for the names',
+      guards: 'an influence, with its hit strip and its ports, is drawn only when the names at both ends show and one end is in view; the toggle draws them always; a selected element\'s are always drawn; flows always (step 2)',
+      run: function (t) {
+        var s = t.submodel(50, 60, 300, 260, 'farm');
+        var a = t.place('variable', 120, 140, 'yield');
+        var b = t.place('variable', 400, 140, 'price');
+        var c = t.place('stock', 480, 220, 'wealth');
+        var e = t.place('stock', 480, 90, 'store');
+        t.d._setScale(s, 0.5);
+        var ab = t.d.addInfluence(a, b);
+        var bc = t.d.addInfluence(b, c);
+        var flow = t.d.addFlow({ from: c, to: e }).arc;
+        t.inst._render();
+        readable(t);
+        function shows(id) {
+          var el = t.inst._svg.querySelector('path.slx-arc[data-id="' + id + '"]');
+          return !!el && getComputedStyle(el).visibility !== 'hidden';
+        }
+        function strip(id) {
+          var el = t.inst._svg.querySelector('path.slx-arc-hit[data-id="' + id + '"]');
+          return !!el && getComputedStyle(el).visibility !== 'hidden';
+        }
+        // Each zoom holds (260, 150), between all four, at the panel's centre.
+        var at = function (k) { centred(t, k, 260, 150); };
+        at(0.9);                                     // no names at all
+        t.check(!shows(bc), 'zoom 0.9: price to wealth hidden');
+        t.check(!strip(bc), 'zoom 0.9: and its hit strip with it');
+        t.check(shows(flow), 'zoom 0.9: the flow drawn');
+        at(1.2);                                     // top-level names only
+        t.check(shows(bc), 'zoom 1.2: price to wealth drawn');
+        t.check(!shows(ab), 'zoom 1.2: yield (half scale) to price hidden');
+        // yield to price leaves farm by a port: it goes with its influence.
+        var ports = function () {
+          return Array.prototype.filter.call(t.inst._svg.querySelectorAll('circle.slx-port'),
+            function (el) { return getComputedStyle(el).visibility !== 'hidden'; }).length;
+        };
+        t.check(t.inst._svg.querySelectorAll('circle.slx-port').length > 0, 'farm\'s boundary has a port');
+        t.equal(ports(), 0, 'zoom 1.2: the port hidden with its influence');
+        centred(t, 2.2, 160, 140);                   // both; yield in view, price not
+        t.check(shows(ab), 'zoom 2.2: yield to price drawn');
+        t.check(ports() > 0, 'zoom 2.2: and its port');
+        t.inst._view.x = -100000;                    // both ends out of view
+        t.inst._applyView();
+        t.check(!shows(ab), 'both ends out of view: hidden');
+        at(1.2);
+        var toggle = t.inst.element[0].querySelector('[data-act=influences]');
+        toggle.click();
+        t.equal(toggle.getAttribute('aria-pressed'), 'true', 'the toggle shows it is on');
+        t.check(shows(ab), 'always: yield to price drawn');
+        toggle.click();
+        t.check(!shows(ab), 'when readable again: hidden');
+        t.inst._sel = [a];
+        t.inst._showSelection(t.d);
+        t.check(shows(ab), 'yield selected: its influence drawn');
+        t.inst._sel = [];
+        t.inst._showSelection(t.d);
+        t.check(!shows(ab), 'deselected: hidden again');
       },
     },
     {
