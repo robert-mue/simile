@@ -224,6 +224,11 @@ footing (`src/widgets/grid.js` is the first).
   cleared, ports placed afresh. Check: `tools/headless/scripts/arrange.py`.
 - **Long names wrap** in the diagram (`_wrapLabel`): over 16 characters,
   after underscores; display only.
+- **Finding your way round a large diagram** (Robert, 2026-12-27/29;
+  **`NOTE-diagram-navigation.md`**, its prototype in `prototypes/`): what is
+  drawn depends on the zoom, nothing moves when you zoom, view only. Built in
+  order, one commit a step. Step 1 (names all or none, when readable;
+  submodel names held readable inside) is `_applyNames` in diagram.js.
 - `src/widgets/index.js` — the widget **manifest**. A widget's `src` is resolved
   relative to `index.html`, so use `src/widgets/<name>.js`. Each widget's
   `role` (`diagram`, `run-control`, `display`) decides which collection it

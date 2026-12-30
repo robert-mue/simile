@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Simile diagram navigation</title>
+<meta name="claude:search" content="An interactive prototype comparing ways to navigate large System Dynamics diagrams: plain zoom, semantic zoom with names and influence arrows that appear together when readable, submodel backgrounds coloured by kind and shaded by nesting depth, reversible reducing of submodels, fisheye distortion, overview inset, dependency focus and a magnifier. The viewer pans and zooms a stock-and-flow diagram on a canvas, switches techniques on and off, and times how long it takes to find an element. Dark green control panel beside a white diagram.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1613);--ink:light-dark(#13201a,#e8f0eb);--soft:light-dark(#66756d,#93a59b);--box:light-dark(#f2f4f3,#191d1b);--box2:light-dark(#e2e6e4,#282d2a);--line:light-dark(#97a39c,#59665f);--infl:light-dark(#53605a,#a3b3aa);--flow:light-dark(#13201a,#dbe7e0);--cause:light-dark(#0b7a35,#58d487);--effect:light-dark(#cc1f1f,#ff7a70);--panel:#12382c;--pink:#c9f07a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{display:grid;grid-template-columns:320px minmax(0,1fr);height:100%}
+</style></head><body><main>
+<style>
+#stage{position:relative;overflow:hidden;grid-column:2;grid-row:1}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}
+#where{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;align-items:center;max-width:calc(100% - 170px);background:var(--bg);border-radius:6px;padding:0 10px;font-size:14px}
+#where button{border:0;background:none;color:var(--ink);padding:7px 2px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+#where [aria-current]{font-weight:600}#where i{font-style:normal;color:var(--soft);padding:0 6px}
+#zoom{position:absolute;left:12px;bottom:12px;display:flex;gap:4px}
+#zoom button{min-width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+#ov{position:absolute;right:12px;bottom:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:crosshair}
+#stat{position:absolute;right:12px;top:12px;font-size:13px;color:var(--soft);background:var(--bg);padding:2px 6px;border-radius:4px;pointer-events:none}
+#un:disabled{display:none}
+@media(max-width:600px){#ov{bottom:64px}}
+#bar{position:absolute;left:12px;bottom:64px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;max-width:calc(100% - 24px)}
+#bar[hidden],[hidden]{display:none!important}#bar b{display:block;font-size:15px;padding-right:44px}
+#bar div{display:grid;grid-template-columns:76px 44px 24px 44px auto;align-items:center;gap:4px;text-align:center}
+#bar span:first-child{text-align:left;font-weight:600}#bar .n{color:var(--soft);text-align:left;padding-left:6px}
+#bar button{height:40px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);cursor:pointer;font-weight:600}
+#bar button:disabled{opacity:.35;cursor:default}#bar #bx{position:absolute;right:4px;top:2px;width:40px;height:32px;border:0}
+#loop{margin:4px 0 0;color:var(--soft)}#loop:empty{display:none}
+@media(max-width:600px){#ov{bottom:214px!important}}
+</style>
+<section id="stage" aria-label="Diagram">
+<canvas id="cv" tabindex="0" aria-label="Stock and flow diagram. Arrow keys pan, plus and minus zoom, 0 fits."></canvas>
+<div id="where" role="navigation" aria-label="Where you clicked" hidden></div><div id="stat"></div>
+<div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zf">Fit</button><button id="un" disabled>Undo move</button></div>
+<div id="bar" hidden><b id="bn"></b><button id="bx" aria-label="Clear selection">×</button>
+<div style="margin-bottom:4px"><span style="color:var(--cause)">Incoming</span><button id="im" aria-label="One incoming level fewer">−</button><output id="il"></output><button id="ip" aria-label="Chain back one more level">+</button><span class="n" id="ic"></span></div>
+<div><span style="color:var(--effect)">Outgoing</span><button id="om" aria-label="One outgoing level fewer">−</button><output id="ol"></output><button id="op" aria-label="Chain forward one more level">+</button><span class="n" id="oc"></span></div>
+<p id="loop"></p></div>
+<canvas id="ov" aria-label="Overview. Drag to move the view."></canvas>
+</section>
+<style>
+aside{grid-column:1;grid-row:1;background:var(--panel);color:#eef6f0;padding:20px 18px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:26px;line-height:1.1;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:15px;margin:0 0 8px;font-weight:600;color:var(--pink)}
+aside p{margin:6px 0 0;font-size:14px;color:#c3d6ca}
+aside select,aside input[type=search]{width:100%;height:44px;border:1px solid #6d9480;border-radius:8px;background:#0c2a20;color:#fff;padding:0 10px;font-size:16px}
+.pre{display:grid;gap:6px}
+.pre button,.btn{min-height:44px;border:1px solid #6d9480;border-radius:8px;background:none;color:#fff;text-align:left;padding:8px 12px;cursor:pointer;font-weight:600}
+.pre button[aria-pressed=true]{background:var(--pink);color:#12281f;border-color:var(--pink)}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.sw input{width:20px;height:20px;accent-color:var(--pink);flex:none}
+.rng{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;font-size:14px;min-height:36px}
+.rng input{width:100%;accent-color:var(--pink)}
+#key div{display:flex;align-items:center;font-size:14px;margin-top:8px}#key i{width:22px;height:20px;border:1px solid #55705f;border-left-width:0}#key i:first-child{border-left-width:1px}#key span{margin-left:10px}
+#log{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+#log li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #35594a;padding:6px 0}
+#ask{color:#fff;font-weight:600;font-size:16px}
+@media(max-width:860px){html,body{height:auto}main{display:flex;flex-direction:column;height:auto}#stage{height:66vh;min-height:380px}aside{overflow:visible;padding-bottom:40px}}
+</style>
+<aside>
+<h1>Finding your way round a big diagram</h1>
+<div><h2><label for="mod">Model</label></h2><select id="mod"><option value="big">Forest, one oversized submodel</option><option value="nest">Landscape, nested submodels</option><option value="coral">Coral, one flat level</option></select><p id="about"></p></div>
+<div><h2>When names are too small to read</h2><div class="pre" id="fills"></div><p id="fnote"></p>
+<label class="sw"><input type="checkbox" id="late">Hide influences until names show</label>
+<label class="rng" for="px"><span id="pxl">Names from 8 px</span><input type="range" id="px" min="5" max="13" step="1" value="8"></label></div>
+<div><h2><label for="hue">Submodel background</label></h2><select id="hue"><option value="both">Hue by kind, lightness by depth</option><option value="depth">Depth only, no colour</option><option value="own">The model's own colours</option></select><div id="key"></div></div>
+<div><h2>Reduce a submodel</h2><p>The − in its top right corner shrinks it to a small box and its neighbours close up. The + brings it back.</p><div class="pre" style="margin-top:8px"><button id="unsq" hidden>Restore everything</button></div><p id="sqm" role="status"></p></div>
+<div><h2>Compare ways of getting about</h2><div class="pre" id="pre"></div><p id="note"></p></div>
+<div><h2>Mix your own</h2>
+<label class="sw"><input type="checkbox" id="sem">Semantic zoom</label>
+<label class="sw"><input type="checkbox" id="dep">Highlight links of the selected element</label>
+<label class="sw"><input type="checkbox" id="over">Overview inset, once zoomed in</label>
+<label class="sw"><input type="checkbox" id="fish">Fisheye</label>
+<label class="rng" for="str"><span>Strength</span><input type="range" id="str" min="0.5" max="8" step="0.5" value="4"></label>
+<label class="sw"><input type="checkbox" id="fol" checked>Fisheye follows the pointer</label>
+<label class="sw"><input type="checkbox" id="lens">Magnifier (or hold M)</label></div>
+<div><h2><label for="q">Go to an element</label></h2><input type="search" id="q" list="names" placeholder="Type a name, press Enter"><datalist id="names"></datalist></div>
+<div><h2>Time yourself</h2><button class="btn" id="go">Give me something to find</button><p id="ask" role="status"></p><ul id="log"></ul></div>
+<div><h2>Moving about</h2><p>Wheel or pinch to zoom, drag the background to pan. Click an element to select it, or drag it to move it. Click inside a submodel to see where you are; click a name in that trail to zoom to it.</p><p>With an element selected, + and − in the box on the diagram chain back or forward a whole level (keys [ and ], with Shift to undo). A small +2 beside an element follows that branch only.</p></div>
+</aside></main>
+<script>
+{
+/* ---------- models ---------- */
+const CORAL={"n":[["variable","G_max",60,40],["variable","a",900,560],["variable","b",980,560],["variable","alpha",520,40],["variable","M_C",620,40],["variable","Ksmax",1060,640],["variable","beta",420,300],["variable","gammaH",260,330],["variable","r",520,300],["variable","tiny",720,640],["variable","K_C",820,40],["variable","T_bar",60,120],["variable","sigma",60,180],["variable","skew",60,240],["variable","G_norm_max",60,300],["variable","T_opt",1180,360],["variable","N",620,220],["variable","T_spinup",160,640],["variable","tier1",1180,420],["variable","tier2",1180,470],["variable","tier3",1180,520],["variable","keep1",1260,420],["variable","keep2",1260,470],["variable","keep3",1260,520],["variable","T_data",60,640],["variable","T",160,560],["variable","z",160,150],["variable","pdf",250,110],["variable","w",250,190],["variable","tt",330,230],["variable","erf_w",330,170],["variable","cdf",410,150],["variable","G_C",360,80],["stock","Coral",700,150],["stock","Trait",700,360],["stock","Symbiont",700,560],["cloud","",560,150],["cloud","",560,360],["cloud","",560,560],["cloud","",840,560],["variable","K_S",900,640],["variable","kappa",420,380],["variable","E",470,230],["variable","cost",820,300],["variable","fitness",560,80],["valve","coral_change",0,0],["variable","gradient",560,290],["valve","acclimation",0,0],["variable","G_S",940,500],["valve","symbiont_growth",0,0],["variable","excess",1060,360],["variable","keep_max",1060,440],["variable","month_start",1200,600],["variable","kept",980,470],["valve","bleaching",0,0],["variable","coral_cover",840,100],["variable","symbionts_per_cm2",840,620]],"a":[["i",17,25],["i",24,25],["i",25,26],["i",11,26],["i",12,26],["i",26,27],["i",13,28],["i",26,28],["i",28,29],["i",29,30],["i",28,30],["i",13,31],["i",26,31],["i",30,31],["i",0,32],["i",27,32],["i",31,32],["i",14,32],["i",10,33],["i",5,40],["i",33,40],["i",35,41],["i",7,41],["i",33,41],["i",9,41],["i",6,42],["i",34,42],["i",35,43],["i",40,43],["i",9,43],["i",32,44],["i",41,44],["i",42,44],["i",33,44],["i",10,44],["i",3,44],["i",8,44],["i",34,44],["i",43,44],["i",4,44],["f",36,33,45],["i",44,45],["i",33,45],["i",32,46],["i",6,46],["i",41,46],["i",33,46],["i",10,46],["i",34,46],["i",8,46],["i",3,46],["i",43,46],["f",37,34,47],["i",16,47],["i",46,47],["i",1,48],["i",2,48],["i",25,48],["f",38,35,49],["i",48,49],["i",35,49],["i",40,49],["i",9,49],["i",25,50],["i",15,50],["i",50,51],["i",18,51],["i",19,51],["i",20,51],["i",21,51],["i",22,51],["i",23,51],["i",52,53],["i",51,53],["f",35,39,54],["i",53,54],["i",35,54],["i",33,55],["i",10,55],["i",35,56],["i",33,56],["i",9,56]]};
+// name, stock, inflow, outflow, two worked-out variables, four parameters
+const L=s=>s.trim().split('\n').map(r=>r.split(',').map(x=>x.trim()));
+const ZONE={Soil:L(`Topsoil water,topsoil water,infiltration,evaporation,wetness,drying demand,field capacity,crusting,wind factor,soil albedo
+Subsoil water,subsoil water,percolation,deep drainage,saturation,drainage rate,porosity,stone content,slope,bedrock leak
+Soil carbon,soil carbon,litter input,respiration,litter quality,decay rate,lignin share,mixing depth,base decay,temperature response
+Nitrogen,soil nitrogen,mineralisation,leaching,nitrogen supply,leaching rate,C to N ratio,deposition,texture,runoff share`),
+Vegetation:L(`Grass,grass biomass,grass growth,grass loss,grass light,grazing pressure,max grass growth,sward height,trampling,senescence
+Shrubs,shrub biomass,shrub growth,shrub dieback,shrub light,browse pressure,max shrub growth,seed bank,frost kill,stem share
+Trees,tree biomass,wood growth,canopy loss,canopy light,mortality rate,max wood growth,leaf area ratio,windthrow,felling limit
+Crops,crop biomass,crop growth,harvest,crop light,harvest index,sowing date,seed rate,ripeness,post-harvest loss`),
+Animals:L(`Cattle,cattle number,cattle births,cattle offtake,cattle condition,sale decision,calving rate,intake per head,target herd,culling age
+Goats,goat number,goat births,goat offtake,goat condition,goat demand,kidding rate,browse per head,target flock,disease loss
+Deer,deer number,deer births,deer deaths,deer condition,hunting pressure,fawning rate,range size,winter loss,licence limit
+Wolves,wolf number,wolf births,wolf deaths,prey intake,conflict rate,litter size,pack range,natural mortality,compensation`)};
+const TOP={Climate:L(`Air moisture,air moisture,ocean supply,rainfall,humidity,rain chance,season length,trade wind,storm size,lapse rate
+Snowpack,snow store,snowfall,snowmelt,freezing share,melt energy,snow line,cloud cover,degree-day factor,rain on snow
+River,river volume,tributary inflow,river discharge,flood stage,channel speed,catchment area,baseflow,channel slope,bank height
+Air warmth,heat store,solar gain,heat loss,net radiation,night cooling,latitude,greenhouse factor,dust,emissivity`),
+People:L(`Households,households,arrivals,departures,attractiveness,hardship,land per family,school access,poverty line,distance to town
+Labour,labour pool,hiring,layoffs,labour demand,idle share,work days,wage floor,season gap,contract length
+Skills,skills,training,forgetting,training access,skill decay,course length,literacy,practice gap,turnover
+Food store,food store,food gathered,meals eaten,food need,rationing,store size,market price,family size,spoilage`),
+Economy:L(`Cash,cash,income,spending,sales value,living cost,cattle price,crop price,rent,debt service
+Herd market,animals for sale,market arrivals,market sales,price signal,buyer demand,yard capacity,transport cost,export quota,season premium
+Timber,timber stock,logs delivered,timber sold,mill demand,order book,mill capacity,haul distance,timber price,drying time
+Roads,road length,road building,road decay,road budget,wear rate,cost per km,public grant,traffic load,frost damage`)};
+function empty(){return{nodes:[],subs:[],arcs:[]}}
+function kit(){
+  const m=empty(),by={};let seed=7;const jit=n=>((seed=(seed*16807)%2147483647)/2147483647-.5)*n;
+  const node=(type,label,x,y,sub,pri)=>m.nodes.push({type,label,x,y,sub,pri})-1;
+  const arc=(t,a,b,v)=>m.arcs.push({t,a,b,v});
+  const sub=(label,x,y,w,h,parent)=>m.subs.push({label,x,y,w,h,parent})-1;
+  function leaf(r,x,y,par,key){
+    const s=sub(r[0],x,y,400,210,par),y0=y+112,n=(t,l,dx,dy,p)=>node(t,l,x+dx+(p<2?jit(16):0),y+dy+(p<2?jit(12):0),s,p);
+    const st=n('stock',r[1],200,112,3),c1=n('cloud','',45,112,2),c2=n('cloud','',355,112,2),i=n('valve',r[2],0,0,2),o=n('valve',r[3],0,0,2),
+      a=n('variable',r[4],120,52,1),b=n('variable',r[5],280,52,1),p=[0,1,2,3].map(j=>n('variable',r[6+j],55+j*97,172,0));
+    arc('f',c1,st,i);arc('f',st,c2,o);
+    [[p[0],a],[p[1],i],[p[2],b],[p[3],o],[a,i],[b,o],[st,o],[st,a]].forEach(e=>arc('i',...e));
+    by[key+r[0]]={st,i,o,a,b};
+  }
+  const inf=(a,b)=>arc('i',a,b);return{m,by,node,arc,sub,leaf,inf}}
+function big(){const{m,by,node,arc,sub,leaf,inf}=kit(),X=500,Y=310,F=sub('Forest stand',X,Y,2300,1300,-1),v=(l,x,y,p,t='variable')=>node(t,l,X+x,Y+y,F,p);
+  const all=[...Object.values(ZONE),...Object.values(TOP)].flat(),L1=(n,x,y)=>leaf(all.find(q=>q[0]==n),x,y,-1,'');
+  L1('Air moisture',700,0);L1('Air warmth',2000,0);L1('Topsoil water',0,450);L1('Nitrogen',0,1150);L1('Deer',2900,450);L1('Timber',2900,1150);L1('Soil carbon',700,1710);L1('Cash',2000,1710);
+  const sh=['canopy cover','light at floor','browse pressure','seed rain','stand density','timber volume','storm chance','rotation length'].map((l,i)=>v(l,180+i*275,1225,i>5?0:1)),old=[];
+  ['oak','birch','pine'].forEach((sp,j)=>{const y=190+j*370,cls=['seedlings','saplings','poles','mature trees','old trees'];
+    const st=cls.map((c,i)=>v(sp+' '+c,330+i*390,y,3,'stock')),c0=v('',70,y,2,'cloud'),c1=v('',2220,y,2,'cloud');let prev=c0;
+    [...st,c1].forEach((q,i)=>{const nm=[sp+' recruitment',sp+' seedling growth',sp+' sapling growth',sp+' pole growth',sp+' ageing',sp+' death'][i],x=(m.nodes[prev].x+m.nodes[q].x)/2-X;
+      const val=v(nm,0,0,2,'valve'),rate=v(sp+' '+['germination','thinning rate','crowding','height gain','decline','windthrow'][i],x-45,y-85,1),par=v(sp+' '+['seed viability','years as seedling','years as sapling','years as pole','years mature','lifespan'][i],x+45,y+95,0);
+      arc('f',prev,q,val);inf(rate,val);inf(par,val);if(i)inf(prev,val);inf(sh[[3,1,4,1,4,6][i]],rate);if(i==1)inf(sh[2],rate);prev=q});
+    inf(st[3],sh[0]);inf(st[4],sh[0]);inf(st[3],sh[5]);inf(st[4],sh[3]);inf(st[2],sh[4]);inf(by.Nitrogen.a,m.nodes.findIndex(n=>n.label==sp+' height gain'));old.push(m.nodes.findIndex(n=>n.label==sp+' death'))});
+  inf(sh[0],sh[1]);inf(sh[7],sh[5]);inf(by.Deer.st,sh[2]);inf(by['Topsoil water'].a,sh[4]);inf(sh[5],by.Timber.i);inf(sh[0],by['Air warmth'].b);inf(by['Air warmth'].st,sh[6]);old.forEach(o=>inf(o,by['Soil carbon'].i));
+  inf(by.Timber.o,by.Cash.i);inf(by['Soil carbon'].o,by.Nitrogen.i);inf(by['Air moisture'].o,by['Topsoil water'].i);inf(by.Cash.st,sh[7]);return m}
+function nested(){const{m,by,node,arc,sub,leaf,inf}=kit();
+  const sector=(name,rows,x,y,par,key)=>{const s=sub(name,x,y,888,536,par);rows.forEach((r,j)=>leaf(r,x+24+(j%2)*440,y+50+(j>>1)*240,s,key))};
+  Object.keys(TOP).forEach((n,j)=>sector(n,TOP[n],30+j*948,0,-1,''));
+  ['Upland','Midslope','Lowland'].forEach((z,j)=>{const y=620+j*716,s=sub(z,0,y,2844,646,-1);
+    Object.keys(ZONE).forEach((n,i)=>sector(n,ZONE[n],30+i*948,y+84,s,z))});
+  ['Upland','Midslope','Lowland'].forEach((z,j,zs)=>{const g=n=>by[z+n];
+    inf(by['Air moisture'].o,g('Topsoil water').i);inf(by['Air warmth'].st,g('Topsoil water').b);inf(g('Topsoil water').st,g('Subsoil water').a);inf(g('Subsoil water').o,by.River.i);
+    ['Grass','Shrubs','Trees','Crops'].forEach(p=>{inf(g('Topsoil water').a,g(p).i);inf(g('Nitrogen').a,g(p).i);inf(g(p).o,g('Soil carbon').i)});
+    inf(g('Soil carbon').o,g('Nitrogen').i);inf(g('Trees').st,g('Grass').a);inf(g('Trees').st,g('Shrubs').a);
+    inf(g('Grass').st,g('Cattle').a);inf(g('Shrubs').st,g('Goats').a);inf(g('Grass').st,g('Deer').a);inf(g('Cattle').st,g('Grass').b);inf(g('Goats').st,g('Shrubs').b);
+    inf(g('Deer').st,g('Wolves').a);inf(g('Wolves').st,g('Deer').o);inf(g('Cattle').o,by['Herd market'].i);inf(g('Crops').o,by['Food store'].i);inf(g('Trees').o,by.Timber.i);inf(by.Labour.st,g('Crops').b);inf(by.Cash.st,g('Cattle').b);
+    if(zs[j+1])inf(g('Subsoil water').o,by[zs[j+1]+'Topsoil water'].i)});
+  inf(by['Herd market'].o,by.Cash.a);inf(by['Timber'].o,by.Cash.a);inf(by.Households.st,by.Labour.a);inf(by.Households.st,by['Food store'].a);inf(by['Food store'].st,by.Households.b);inf(by.Cash.st,by.Households.a);inf(by.Snowpack.o,by.River.i);inf(by['Air warmth'].st,by.Snowpack.b);inf(by.Skills.st,by.Labour.a);inf(by.Cash.st,by.Roads.a);
+  return m;
+}
+function coral(){const m=empty();CORAL.n.forEach(([type,label,x,y])=>m.nodes.push({type,label,x,y,sub:-1,pri:{stock:3,valve:2,cloud:2,variable:0}[type]}));
+  CORAL.a.forEach(([t,a,b,v])=>{m.arcs.push({t,a,b,v});if(t=='i'&&m.nodes[b].pri==0)m.nodes[b].pri=1});return m}
+function finish(m){
+  m.extra??=[];m.subs.forEach((s,i)=>{s.scale??=1;s.i=i;s.z=1;for(let p=i;p>=0;p=m.subs[p].parent)s.z*=m.subs[p].scale??1});m.nodes.forEach(n=>{n.z=n.sub<0?1:m.subs[n.sub].z;n.ls=[];for(const w of n.label.split(/(?<=[_ ])/)){const e=n.ls.length-1;e>=0&&(n.ls[e]+w).trim().length<=12?n.ls[e]+=w:n.ls.push(w)}n.ls=n.ls.map(t=>t.trim())});
+  m.ch=[-1,...m.subs.keys()].map(p=>m.subs.filter(s=>s.parent==p));m.nd=[-1,...m.subs.keys()].map(p=>m.nodes.filter(n=>n.sub==p&&n.type!='valve'));
+  m.nodes.forEach((n,i)=>{n.i=i;n.in=[];n.out=[]});
+  m.arcs.forEach((a,i)=>{a.i=i;const link=(p,q)=>{m.nodes[p].out.push([q,i]);m.nodes[q].in.push([p,i])};
+    if(a.t=='f'){for(const e of[a.a,a.b])if(m.nodes[e].type=='stock')link(a.v,e)}else link(a.a,a.b)});
+  m.subs.forEach((s,i)=>{s.i=i;s.kids=m.subs.some(q=>q.parent==i)});
+  place(m);return m}
+function place(m){for(const a of m.arcs)if(a.t=='f'){const p=m.nodes[a.a],q=m.nodes[a.b],v=m.nodes[a.v];v.x=(p.x+q.x)/2;v.y=(p.y+q.y)/2;v.X=(p.X+q.X)/2;v.Y=(p.Y+q.Y)/2}}
+const path=n=>{const r=[];for(let s=n.sub;s>=0;s=M.subs[s].parent)r.push(M.subs[s].label);return r.join(', ')};
+
+/* ---------- state ---------- */
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d'),ov=$('ov'),ox=ov.getContext('2d');
+let links=[],ext=new Set(),badges=[],M,W=800,H=600,sel=-1,rel=null,relArcs=null,view={k:1,tx:0,ty:0},ptr=null,mDown=false,hits=[],boxes=[],tags=[],C={},undo=[],trial=null,ovBase=null,held=null,user=false;
+const O={sem:true,dep:true,over:true,fish:false,lens:false,fol:true,fill:'sym',hue:'both',late:true,px:8,str:4,bi:1,bo:1};
+const cl=(x,a,b)=>Math.min(b,Math.max(a,x)),sm=(x,a,b)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+function theme(){const g=document.createElement('i');document.body.append(g);for(const n of['bg','ink','soft','box','box2','line','infl','flow','cause','effect']){g.style.color=`var(--${n})`;C[n]=getComputedStyle(g).color}g.remove();paint();ask()}
+/* ---------- submodel backgrounds: hue says which kind, lightness says how deep ---------- */
+// Kind is worked out as Simile does: role arrows in make an association (or a satellite, with one).
+const KIND=[['s','Simple',150,.005],['f','Fixed membership',240,.045],['p','Population',80,.065],['a','Association or satellite',310,.052]];
+const tone=(k,d)=>{const[,,h,c]=KIND.find(q=>q[0]==k),n=Math.min(d,5);return dark()?`oklch(${.235+.045*n} ${c*.85} ${h})`:`oklch(${(k=='s'?.985:.955)-.028*n} ${c+(k=='s'?0:.006*n)} ${h})`};
+function paint(){ovBase=null;$('key').replaceChildren(...(O.hue=='own'?[]:KIND.filter(k=>O.hue=='both'||k[0]=='s')).map(([k,t])=>{const l=document.createElement('div'),n=document.createElement('span');n.textContent=O.hue=='both'?t:'Outer to inner';l.append(...[0,1,2,3,4].map(d=>{const i=document.createElement('i');i.style.background=tone(k,d);return i}),n);return l}));
+  if(!M)return;const g=document.createElement('i');document.body.append(g);
+  for(const s of M.subs){s.d=anc(s.i).length-1;s.k=M.extra.some(e=>e[0]=='r'&&e[2]==s.i)?'a':s.kind||'s';
+    g.style.color=O.hue=='own'?(s.fill?(dark()?`color-mix(in srgb,${s.fill} 20%,${C.bg})`:s.fill):s.kids?C.box:C.bg):tone(O.hue=='both'?s.k:'s',s.d);s.col=getComputedStyle(g).color}g.remove()}
+
+/* ---------- reduced submodels: a layout worked out for display, never written to the model ---------- */
+// x, y are the model's positions; X, Y (and WW, HH) are where things are drawn.
+// Reducing a submodel closes up the rows and columns that only it uses, level by
+// level, so its neighbours keep their size, order and alignment.
+const sq=new Set(),anc=i=>{const r=[];for(;i>=0;i=M.subs[i].parent)r.push(i);return r};
+const ev=(m,x)=>{if(!m)return x;const[a,b]=m,n=a.length-1;if(x<=a[0])return x;if(x>=a[n])return x+b[n]-a[n];let i=1;while(a[i]<x)i++;return b[i-1]+(x-a[i-1])*(b[i]-b[i-1])/(a[i]-a[i-1])};
+function lay(){const size=[];
+  const small=(s,w,h)=>{const ps=s.parent<0?1:M.subs[s.parent].z,tw=(s.label.length*5+18)*ps;return[Math.min(w*.7,Math.max(w*.25,tw)),Math.min(h*.7,Math.max(h*.25,24*ps))]};
+  const map=(P,ax)=>{const p=ax?'y':'x',z=ax?'h':'w',ps=P<0?1:M.subs[P].z,own=M.ch[P+1].filter(c=>size[c.i][ax]<c[z]-.01);if(!own.length)return null;
+    const ob=[];for(const c of M.ch[P+1])if(!own.includes(c))ob.push([c[p]-6*ps,c[p]+c[z]+6*ps]);for(const n of M.nd[P+1]){const d=(ax?14:20)*ps;ob.push([n[p]-d,n[p]+d])}
+    const e=[...new Set([...ob.flat(),...own.flatMap(c=>[c[p],c[p]+c[z]])])].sort((a,b)=>a-b),iv=[];for(let i=1;i<e.length;i++){const m=(e[i-1]+e[i])/2;iv.push({l:e[i]-e[i-1],free:!ob.some(o=>m>o[0]&&m<o[1]),o:own.filter(c=>m>c[p]&&m<c[p]+c[z]),f:0})}
+    for(const c of own){let fr=0,bl=0;for(const v of iv)if(v.o.includes(c))v.free?fr+=v.l:bl+=v.l;const f=fr?cl((size[c.i][ax]-bl)/fr,.03,1):1;for(const v of iv)if(v.free&&v.o.includes(c))v.f=Math.max(v.f,f)}
+    const ys=[e[0]];iv.forEach((v,i)=>ys.push(ys[i]+v.l*(v.free&&v.o.length?v.f:1)));return[e,ys]};
+  const maps=[];(function up(P){for(const c of M.ch[P+1])up(c.i);const mm=maps[P+1]=[map(P,0),map(P,1)];if(P>=0){const s=M.subs[P],w=ev(mm[0],s.x+s.w)-ev(mm[0],s.x),h=ev(mm[1],s.y+s.h)-ev(mm[1],s.y);size[P]=sq.has(P)?small(s,w,h):[w,h]}})(-1);
+  (function down(P,fx,fy){const[mx,my]=maps[P+1];for(const n of M.nd[P+1]){n.X1=fx(ev(mx,n.x));n.Y1=fy(ev(my,n.y))}
+    for(const c of M.ch[P+1]){const[w,h]=size[c.i],X=fx((ev(mx,c.x)+ev(mx,c.x+c.w))/2),Y=fy((ev(my,c.y)+ev(my,c.y+c.h))/2);c.X1=X-w/2;c.Y1=Y-h/2;c.W1=w;c.H1=h;
+      const[ax,ay]=maps[c.i+1],ox=(ev(ax,c.x)+ev(ax,c.x+c.w))/2,oy=(ev(ay,c.y)+ev(ay,c.y+c.h))/2;sq.has(c.i)?down(c.i,()=>X,()=>Y):down(c.i,u=>X+u-ox,u=>Y+u-oy)}})(-1,u=>u,u=>u)}
+function mix(t){for(const n of M.nodes)if(n.type!='valve'){n.X=n.X0+(n.X1-n.X0)*t;n.Y=n.Y0+(n.Y1-n.Y0)*t}for(const s of M.subs){s.X=s.X0+(s.X1-s.X0)*t;s.Y=s.Y0+(s.Y1-s.Y0)*t;s.WW=s.W0+(s.W1-s.W0)*t;s.HH=s.H0+(s.H1-s.H0)*t}place(M);boxOf()}
+function boxOf(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const b=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
+  M.nd[0].forEach(n=>{b(n.X-30,n.Y-20);b(n.X+30,n.Y+30)});M.ch[0].forEach(s=>{b(s.X,s.Y);b(s.X+s.WW,s.Y+s.HH)});M.box=[x0,y0,x1,y1]}
+function relay(){lay();for(const e of[...M.nodes,...M.subs]){e.X0=e.X1;e.Y0=e.Y1;e.W0=e.W1;e.H0=e.H1}mix(1);ovBase=null}
+function remap(i){const was=!user,s=i>=0?M.subs[i]:null,mid=()=>[(s.X+s.WW/2)*view.k,(s.Y+s.HH/2)*view.k],P=s&&mid().map((v,j)=>v+(j?view.ty:view.tx)),id=++fly,t0=performance.now();
+  for(const e of[...M.nodes,...M.subs]){e.X0=e.X;e.Y0=e.Y;e.W0=e.WW;e.H0=e.HH}lay();
+  (function go(){const t=id!=fly||still.matches?1:cl((performance.now()-t0)/450,0,1);mix(t*t*(3-2*t));ovBase=null;if(id!=fly){ask();return}if(P){const m=mid();view.tx=P[0]-m[0];view.ty=P[1]-m[1]}ask();if(t<1)requestAnimationFrame(go);else if(was){const h=here;fit();trail(h)}})()}
+function reduce(i){const on=!sq.has(i),e=j=>{let a=1e9,b=-1e9;for(const s of M.ch[0]){a=Math.min(a,j?s.Y1:s.X1);b=Math.max(b,j?s.Y1+s.H1:s.X1+s.W1)}return b-a},A=[e(0),e(1)];on?sq.add(i):sq.delete(i);remap(i);$('unsq').hidden=!sq.size;
+  const p=j=>Math.round(100*(1-e(j)/A[j])),n=M.subs[i].label;$('sqm').textContent=!on?`${n} is back to normal size.`:p(0)+p(1)<1?`${n} reduced. The diagram as a whole is no smaller, because other things share its rows and columns.`:`${n} reduced. The whole diagram is ${[p(0)>0&&p(0)+'% narrower',p(1)>0&&p(1)+'% shorter'].filter(Boolean).join(' and ')}.`}
+$('unsq').onclick=()=>{sq.clear();remap(-1);$('unsq').hidden=true;$('sqm').textContent='Everything is back to normal size.'};
+
+/* ---------- projection: uniform zoom, then an optional fisheye ---------- */
+// The fisheye is Sarkar and Brown's: distance q from the focus (0..1, 1 at the
+// panel's edge) becomes (d+1)q/(dq+1), so whatever was in view stays in view.
+function edge(v,dx,dy){const rx=dx>0?(v.W-v.fx)/dx:dx<0?-v.fx/dx:1e9,ry=dy>0?(v.H-v.fy)/dy:dy<0?-v.fy/dy:1e9;return Math.min(rx,ry)}
+function pr(v,x,y){const X=x*v.k+v.tx,Y=y*v.k+v.ty;if(!v.d)return[X,Y,v.k];
+  const dx=X-v.fx,dy=Y-v.fy,t=edge(v,dx,dy),q=t>1e8?0:1/t;if(q>=1)return[X,Y,v.k/(v.d+1)];
+  const f=(v.d+1)/(v.d*q+1);return[v.fx+dx*f,v.fy+dy*f,v.k*Math.sqrt(f*f*f/(v.d+1))]}
+function und(v,X,Y){if(v.d){const dx=X-v.fx,dy=Y-v.fy,t=edge(v,dx,dy),q=t>1e8?0:1/t;if(q<1){const f=1/(v.d+1-v.d*q);X=v.fx+dx*f;Y=v.fy+dy*f}}return[(X-v.tx)/v.k,(Y-v.ty)/v.k]}
+function cur(){const v={...view,W,H,d:O.fish?O.str:0,fx:W/2,fy:H/2};if(held){v.fx=held[0];v.fy=held[1]}else if(O.fish&&O.fol&&ptr){v.fx=ptr[0];v.fy=ptr[1]}return v}
+
+/* ---------- drawing ---------- */
+const SIZE={stock:[25,17],variable:[12.6,12.6],cloud:[16.8,11.2],valve:[8.4,8.4],condition:[12.6,12.6],initialiser:[12.6,11.2],reproduction:[10.5,13.3],exterminator:[12.6,12.6]},FONT=7.5;
+const dark=()=>getComputedStyle(document.documentElement).colorScheme=='dark'||document.documentElement.dataset.theme!='light'&&matchMedia('(prefers-color-scheme:dark)').matches;
+function render(c,v,sem,main){
+  const box=sem&&O.fill=='box',A=c.globalAlpha,N=M.nodes,font=(p,w=500)=>c.font=`${w} ${p}px Figtree,system-ui,sans-serif`,foc=rel&&O.dep;
+  const seen=(x,y,r)=>x>-r&&y>-r&&x<v.W+r&&y<v.H+r;
+  // the scale at which names can be read, and whether each submodel has reached it.
+  // One decision for a whole submodel, so its names show together or not at all.
+  const T=O.px/FONT,named=M.subs.map(s=>!sem||pr(v,s.X+s.WW/2,s.Y+s.HH/2)[2]*s.z>=T),named0=!sem||v.k>=T;
+  const S=M.subs.map(s=>{const p=[];const e=v.d?8:1;for(const[a,b,w,h]of[[s.X,s.Y,s.WW,0],[s.X+s.WW,s.Y,0,s.HH],[s.X+s.WW,s.Y+s.HH,-s.WW,0],[s.X,s.Y+s.HH,0,-s.HH]])for(let i=0;i<e;i++)p.push(pr(v,a+w*i/e,b+h*i/e));
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of p){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}
+    const own=pr(v,s.X+s.WW/2,s.Y+s.HH/2)[2],h=y1-y0;
+    return{p,x0,y0,x1,y1,s:own,o:sq.has(s.i)?0:!sem?1:box?(s.kids?Math.max(sm(h,110,122),sm(own*s.z,T*.93,T)):sm(own*s.z,T*.93,T)):sm(h,20,26),shut:-1,a:1}});
+  (function go(P){for(const s of M.ch[P+1]){const q=S[s.i],z=P>=0?S[P]:null;q.a=z?z.a*cl(z.o*2-1,0,1):1;q.shut=z&&z.shut>=0?z.shut:q.o<.5?s.i:-1;q.on=q.a>0&&q.x1>0&&q.y1>0&&q.x0<v.W&&q.y0<v.H;if(q.on){body(s,q);go(s.i)}else(function off(P){for(const t of M.ch[P+1]){const w=S[t.i];w.a=S[P].a;w.shut=S[P].shut;off(t.i)}})(s.i)}})(-1);
+  function body(s,q){const pathOf=(d=0)=>{c.beginPath();q.p.forEach((p,j)=>j?c.lineTo(p[0]+d,p[1]-d):c.moveTo(p[0]+d,p[1]-d));c.closePath()},ps=q.s*(s.parent<0?1:M.subs[s.parent].z);
+    c.globalAlpha=q.a;c.strokeStyle=C.line;c.lineWidth=cl(.9*ps,.5,1.5);
+    if(s.kind=='f')for(let i=3;i>0;i--){pathOf(3*i*ps);c.fillStyle=C.bg;c.fill();c.stroke()}
+    if(s.kind=='p'){const d=4*ps;c.lineWidth=cl(1.6*ps,.8,3);c.beginPath();c.moveTo(q.x0-d,q.y1-(q.y1-q.y0)*.22);c.lineTo(q.x0-d,q.y0-d);c.lineTo(q.x1-(q.x1-q.x0)*.22,q.y0-d);c.stroke();c.lineWidth=1}
+    pathOf();c.fillStyle=C.bg;c.fill();c.globalAlpha=q.a*(foc?.45:1);c.fillStyle=s.col;c.fill();c.globalAlpha=q.a;c.stroke();
+    if(main&&q.a>.5)boxes.push({...q,i:s.i,shut:q.shut==s.i})}
+  // elements, at the scale of the submodel they are in
+  const hidden=new Set();if(sq.size)M.subs.forEach(s=>{if(anc(s.i).some(i=>sq.has(i)))hidden.add(s.i)});
+  const Q=N.map(n=>{const[x,y,ps]=pr(v,n.X,n.Y),s=ps*n.z,r=foc?rel.get(n.i):null,b=n.sub>=0?S[n.sub]:null,hid=hidden.has(n.sub);
+    let a=b?b.a*cl(b.o*2-1,0,1):1;const shut=r&&!hid?-1:b?b.shut:-1;if(r)a=1;else a*=foc?.25:1;
+    const g=r?Math.max(s,.65):s,z=SIZE[n.type];return{hid,st:n.type=='stock',x,y,s,a,r,shut,nm:n.sub<0?named0:named[n.sub],w:z[0]*g,h:z[1]*g,vis:seen(x,y,60)&&(s>.04||!!r)}});
+  const line=(a,b,col,wd,al,bow,mh=.8)=>{
+    // a box is joined at the point of its edge nearest the other end
+    const near=(q,o)=>{const mx=q.w*.44,my=q.h*.4,ix=Math.abs(o.x-q.x)<q.w/2,iy=Math.abs(o.y-q.y)<q.h/2;return{R:.5,s:q.s,x:ix?cl(o.x,q.x-mx,q.x+mx):q.x+Math.sign(o.x-q.x)*q.w/2,y:iy||!ix?cl(o.y,q.y-my,q.y+my):q.y+Math.sign(o.y-q.y)*q.h/2}};
+    if(a.box)a=near(a,b);if(b.box)b=near(b,a);
+    const X0=a.x,Y0=a.y,X1=b.x,Y1=b.y,dx=X1-X0,dy=Y1-Y0,l=Math.hypot(dx,dy);if(l<4||al<.02)return;
+    const out=l*.15+20;if(Math.max(X0,X1)<-out||Math.max(Y0,Y1)<-out||Math.min(X0,X1)>v.W+out||Math.min(Y0,Y1)>v.H+out)return;
+    const cxx=(X0+X1)/2-dy*bow*2,cyy=(Y0+Y1)/2+dx*bow*2;
+    const cut=(px,py,q)=>{let ux=cxx-px,uy=cyy-py,k=Math.hypot(ux,uy)||1;ux/=k;uy/=k;const r=q.st?Math.min(q.w/2/Math.max(Math.abs(ux),1e-6),q.h/2/Math.max(Math.abs(uy),1e-6)):q.R||Math.max(q.w,q.h)/2+1,m=Math.min(r,l*.45);return[px+ux*m,py+uy*m,ux,uy]};
+    const s=cut(X0,Y0,a),e=cut(X1,Y1,b),h=cl(5*Math.min(a.s||1,b.s||1),mh,9)+wd;c.globalAlpha=al;c.strokeStyle=c.fillStyle=col;c.lineWidth=wd;
+    c.beginPath();c.moveTo(s[0],s[1]);c.quadraticCurveTo(cxx,cyy,e[0]+e[2]*h*.7,e[1]+e[3]*h*.7);c.stroke();
+    c.beginPath();c.moveTo(e[0],e[1]);c.lineTo(e[0]+e[2]*h-e[3]*h*.45,e[1]+e[3]*h+e[2]*h*.45);c.lineTo(e[0]+e[2]*h+e[3]*h*.45,e[1]+e[3]*h-e[2]*h*.45);c.fill()};
+  const rep=(s,n)=>s>=0?{x:(S[s].x0+S[s].x1)/2,y:(S[s].y0+S[s].y1)/2,w:S[s].x1-S[s].x0,h:S[s].y1-S[s].y0,box:1,s:1}:Q[n];
+  const bun=new Map(),quiet=sem&&O.late; // quiet: an influence waits until the names at both its ends show
+  for(const a of M.arcs){const p=Q[a.a],q=Q[a.b];if(foc&&a.t=='i'&&relArcs.has(a.i))continue;
+    if(a.t=='f'){const al=Math.min(p.a,q.a);if(p.shut>=0&&p.shut==q.shut||p.hid||q.hid||al<.02||!(p.vis||q.vis))continue;
+      const n=v.d?10:1,A0=N[a.a],B0=N[a.b],g=p.s,z=B0.z,dx=B0.X-A0.X,dy=B0.Y-A0.Y,len=Math.hypot(dx,dy)||1,half=q.st?Math.min(12.5/Math.max(Math.abs(dx/len),1e-6),8.5/Math.max(Math.abs(dy/len),1e-6)):6,tr=Math.min(.5,(half+6)*z/len);c.globalAlpha=al;c.beginPath();
+      for(let i=0;i<=n;i++){const t=(1-tr)*i/n,w=pr(v,A0.X+dx*t,A0.Y+dy*t);i?c.lineTo(w[0],w[1]):c.moveTo(w[0],w[1])}
+      c.strokeStyle=C.flow;c.lineWidth=4*g;c.stroke();c.strokeStyle=C.bg;c.lineWidth=2.2*g;c.stroke();
+      const t1=pr(v,A0.X+dx*(1-tr),A0.Y+dy*(1-tr)),u=Math.atan2(q.y-t1[1],q.x-t1[0]);c.save();c.translate(t1[0],t1[1]);c.rotate(u);c.fillStyle=C.flow;c.beginPath();c.moveTo(6*g,0);c.lineTo(0,4.2*g);c.lineTo(0,-4.2*g);c.fill();c.restore();continue}
+    if(quiet&&!(p.nm&&q.nm&&p.shut<0&&q.shut<0&&(p.vis||q.vis)))continue; // nor one only passing through
+    const sa=N[a.a].sub>=0?S[N[a.a].sub].shut:-1,sb=N[a.b].sub>=0?S[N[a.b].sub].shut:-1;
+    if(sa>=0||sb>=0){if(sa==sb)continue;const key=(sa>=0?'s'+sa:'n'+a.a)+'>'+(sb>=0?'s'+sb:'n'+a.b);const e=bun.get(key);e?e.n++:bun.set(key,{n:1,sa,sb,a:a.a,b:a.b});continue}
+    line(p,q,C.infl,cl(.95*Math.min(p.s,q.s),.4,1.8),Math.min(p.a,q.a)*.7*(foc?.6:1),.12)}
+  for(const e of bun.values())line(rep(e.sa,e.a),rep(e.sb,e.b),C.infl,1+Math.log2(e.n)*.7,.5*(e.sa<0?Q[e.a].a:e.sb<0?Q[e.b].a:1)*(foc?.4:1),.12,3);
+  // roles, and the few influences that end on a submodel
+  for(const[t,a,b]of M.extra){const E=(e,i)=>{const z=S[i];return z.shut>=0?z.shut:i},sb=E(0,b),nd=t=='i',sa=nd?(Q[a].shut):E(0,a);if(nd&&quiet&&!Q[a].nm||sa==sb||!S[sb].on&&!(sa>=0&&S[sa].on))continue;const h=S[sb].y1-S[sb].y0;if(h<14)continue;
+    if(!nd)c.setLineDash([5,4]);line(rep(sa,a),rep(sb,0),nd?C.infl:C.flow,nd?1:1.4,(foc?.25:.8)*S[sb].a,.12,3);c.setLineDash([])}
+  const at=i=>{let z=-1;if(Q[i].hid)z=anc(N[i].sub).filter(a=>sq.has(a)).pop();return z>=0?rep(z):Q[i]};
+  if(foc)for(const e of links){const p=at(e.from),q=at(e.to),al=p.box&&q.box&&p.x==q.x&&p.y==q.y?0:Math.max(.45,1.15-.15*e.l),wd=e.l<2?2.4:1.7,bow=M.arcs[e.a].t=='f'?0:.12;
+    if(e.bits&1)line(p,q,C.cause,wd,al,bow,3);if(e.bits&2){if(e.bits&1)c.setLineDash([7,7]);line(p,q,C.effect,wd,al,bow,3);c.setLineDash([])}}
+  // glyphs
+  N.forEach((n,i)=>{const q=Q[i];if(!q.vis||q.a<.03||q.shut>=0)return;const{x,y,w,h}=q;c.globalAlpha=q.a;const both=q.r&&q.r.bits==3&&q.r.d,col=both?C.effect:colr(q.r);
+    c.strokeStyle=col;c.fillStyle=i==sel?C.ink:q.r&&(q.r.bits&1)?C.cause:C.bg;c.lineWidth=q.r?2.4:cl(1.1*q.s,.4,2.5);c.beginPath();let open=false;
+    if(n.type=='stock')c.rect(x-w/2,y-h/2,w,h);else if(n.type=='variable')c.arc(x,y,w/2,0,7);
+    else if(n.type=='cloud'){c.moveTo(x-w*.3,y+h*.45);c.bezierCurveTo(x-w*.65,y+h*.45,x-w*.6,y-h*.2,x-w*.25,y-h*.1);c.bezierCurveTo(x-w*.2,y-h*.7,x+w*.25,y-h*.7,x+w*.25,y-h*.15);c.bezierCurveTo(x+w*.6,y-h*.2,x+w*.6,y+h*.45,x+w*.3,y+h*.45);c.closePath()}
+    else if(n.type=='valve'){c.moveTo(x-w/2,y-h/2);c.lineTo(x+w/2,y+h/2);c.lineTo(x+w/2,y-h/2);c.lineTo(x-w/2,y+h/2);c.closePath()}
+    else if(n.type=='condition'){c.moveTo(x-w/2,y);c.lineTo(x,y-h/2);c.lineTo(x+w/2,y);c.lineTo(x,y+h/2);c.closePath()}
+    else if(n.type=='reproduction')c.ellipse(x,y,w/2,h/2,0,0,7);
+    else if(n.type=='initialiser'){c.moveTo(x-w/2,y+h/2);c.quadraticCurveTo(x,y-h*.2,x+w/2,y+h/2);c.moveTo(x,y+h*.15);c.lineTo(x,y-h/2);open=true}
+    else{c.moveTo(x-w/2,y-h/2);c.lineTo(x+w/2,y+h/2);c.moveTo(x+w/2,y-h/2);c.lineTo(x-w/2,y+h/2);open=true}
+    if(!open)c.fill();c.stroke();if(main&&(q.a>.2&&n.type!='cloud'&&w>2.5||q.r))hits.push([x,y,Math.max(w,h)/2,i])});
+  // submodel names
+  const halo=(t,x,y,bg)=>{c.strokeStyle=bg;c.lineWidth=3.5;c.lineJoin='round';c.strokeText(t,x,y);c.fillText(t,x,y)};c.textBaseline='middle';
+  M.subs.forEach((s,i)=>{const q=S[i];if(!q.on||q.a<.3)return;const bw=q.x1-q.x0,bh=q.y1-q.y0,bg=foc?C.bg:s.col,name=s.label.replace(/_/g,' ');c.fillStyle=C.ink;
+    if(q.o<.5){const red=sq.has(i),f=cl(bh*.24,red?11:10,17);if(bh<13)return;font(f,600);const words=name.split(' ');let ls=[words.shift()];for(const w of words){const t=ls[ls.length-1]+' '+w;if(c.measureText(t).width<bw-6)ls[ls.length-1]=t;else ls.push(w)}
+      if(!red&&(ls.length*f*1.1>bh||Math.max(...ls.map(t=>c.measureText(t).width))>bw-2))return;c.globalAlpha=q.a*(1-q.o)*(foc?.45:1);c.textAlign='center';ls.forEach((t,j)=>halo(t,(q.x0+q.x1)/2,(q.y0+q.y1)/2+(j-(ls.length-1)/2)*f*1.1,bg));return}
+    const f0=sem?cl(9*q.s*(s.parent<0?1:M.subs[s.parent].z),11,20):9*q.s*(s.parent<0?1:M.subs[s.parent].z);if(f0<2.5)return;font(f0,600);const tw=c.measureText(name).width,room=bw-6-(bw>=56&&bh>=40?24:0),f=sem?Math.max(8.5,f0*Math.min(1,room/tw)):f0;if(sem&&(tw*f/f0>room+1||bh<24))return;font(f,600);
+    c.globalAlpha=q.a*(foc?.6:1);c.textAlign='left';halo(name,q.p[0][0]+f*.4,q.p[0][1]+f*.8,bg)});
+  // element names, at true size beneath their symbols: every one in a submodel, or none.
+  // Only the selected element and what it is linked to are named regardless.
+  const say=(n,q,f,p)=>{c.globalAlpha=q.a;c.textAlign=p[0];c.fillStyle=colr(q.r);n.ls.forEach((t,j)=>halo(t,p[1],p[2]+(p[3]||0)+j*f*1.08,q.r?C.bg:n.sub>=0&&!foc?M.subs[n.sub].col:C.bg))};
+  for(const n of N){const q=Q[n.i];if(!n.label||!q.vis||q.r||q.a<.06||q.shut>=0||!q.nm)continue;const f=FONT*q.s;if(f<2.5)continue;font(f);say(n,q,f,['center',q.x,q.y+q.h/2+f*.65])}
+  const busy=[],free=b=>!busy.some(a=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
+  if(foc)for(const n of[...rel.keys()].map(i=>N[i]).sort((a,b)=>Math.abs(rel.get(a.i).d)-Math.abs(rel.get(b.i).d))){const q=Q[n.i];if(!n.label||!q.vis||q.shut>=0)continue;const f=cl(FONT*q.s,12.5,40);font(f,600);const w=Math.max(...n.ls.map(t=>c.measureText(t).width)),up=(n.ls.length-1)*f*1.08,
+    at=[['center',q.x,q.y+q.h/2+f*.65],['left',q.x+q.w/2+4,q.y,-up/2],['center',q.x,q.y-q.h/2-f*.65,-up],['right',q.x-q.w/2-4,q.y,-up/2]],bx=p=>{const x0=p[0]=='center'?p[1]-w/2:p[0]=='left'?p[1]:p[1]-w;const y=p[2]+(p[3]||0);return[x0,y-f*.55,x0+w,y+up+f*.55]},p=at.find(p=>free(bx(p)))||at[0];busy.push(bx(p));say(n,q,f,p)}
+  c.globalAlpha=A;return Q}
+function drawBadges(Q){cx.font='700 12px Figtree,system-ui,sans-serif';cx.textBaseline='middle';cx.textAlign='center';
+  rel.forEach((e,i)=>{const q=Q[i];if(!q.vis||q.hid)return;for(const[k,sg]of[['bi',-1],['bo',1]])if(e[k]&&(i!=sel)){const t=e[k]>0?'+'+e[k]:'−',w=cx.measureText(t).width+10,x=q.x+sg*(q.w/2+w/2+3),y=q.y-q.h/2-7;
+    cx.fillStyle=C.bg;cx.strokeStyle=sg<0?C.cause:C.effect;cx.lineWidth=1.5;cx.beginPath();cx.roundRect(x-w/2,y-9,w,18,9);cx.fill();cx.stroke();cx.fillStyle=cx.strokeStyle;cx.fillText(t,x,y+.5);badges.push([x,y,w/2,k+i])}})}
+const onBadge=p=>badges.find(b=>Math.abs(p[0]-b[0])<b[2]+3&&Math.abs(p[1]-b[1])<12);
+let qb=[];
+function drawSq(){qb=[];for(const z of boxes){const on=sq.has(z.i),w=z.x1-z.x0,h=z.y1-z.y0;if(!on&&(w<56||h<40||z.y0<-12||z.x1>W+12||z.o<.5&&w<70))continue;if(on&&w<8)continue;
+  const x=on?z.x1:z.x1-13,y=on?z.y0:z.y0+13,R=9;qb.push([x,y,z.i]);cx.globalAlpha=1;cx.fillStyle=on?C.ink:C.bg;cx.strokeStyle=on?C.ink:C.line;cx.lineWidth=1;cx.beginPath();cx.roundRect(x-R,y-R,2*R,2*R,4);cx.fill();cx.stroke();
+  cx.strokeStyle=on?C.bg:C.soft;cx.lineWidth=1.8;cx.beginPath();cx.moveTo(x-4.5,y);cx.lineTo(x+4.5,y);if(on){cx.moveTo(x,y-4.5);cx.lineTo(x,y+4.5)}cx.stroke()}}
+const onSq=p=>qb.findLast(b=>Math.abs(p[0]-b[0])<12&&Math.abs(p[1]-b[1])<12);
+function drawTags(Q){ // neighbours outside the panel, named at its edge
+  const L=[];rel.forEach((r,i)=>{const q=Q[i];if(Math.abs(r.d)>1||!M.nodes[i].label)return;if(q.x>0&&q.y>0&&q.x<W&&q.y<H)return;L.push({i,d:r.d,x:q.x,y:q.y})});
+  if(!L.length)return;const top=54,bot=$('bar').offsetTop-16;cx.font='600 13px Figtree,system-ui,sans-serif';cx.textBaseline='middle';
+  const left=L.filter(t=>t.x<W/2),right=L.filter(t=>t.x>=W/2);
+  for(const[side,g]of[[0,left],[1,right]]){g.sort((a,b)=>a.y-b.y);const hgt=28,b=side&&O.over&&ov.style.visibility!='hidden'?ov.offsetTop-16:H-24,room=Math.max(1,Math.floor((b-top)/hgt));const shown=g.slice(0,room);let y=top;
+    shown.forEach((t,j)=>{y=Math.max(y,Math.min(cl(t.y,top,b),b-(shown.length-j-1)*hgt-13));const n=M.nodes[t.i],w1=M.subs[n.sub],s=n.label+(w1&&w1.label.toLowerCase()!=n.label?`, ${w1.label}`:''),w=cx.measureText(s).width+30,x=side?W-w-8:8;
+      const col=colr(rel.get(t.i));cx.fillStyle=col;cx.beginPath();cx.roundRect(x,y-12,w,24,5);cx.fill();
+      const ang=Math.atan2(t.y-y,t.x-(x+w/2)),ax=side?x+w-12:x+12;cx.save();cx.translate(ax,y);cx.rotate(ang);cx.fillStyle=C.bg;cx.beginPath();cx.moveTo(6,0);cx.lineTo(-4,4.5);cx.lineTo(-4,-4.5);cx.fill();cx.restore();
+      cx.textAlign='left';cx.fillStyle=C.bg;cx.fillText(s,side?x+7:x+23,y);tags.push([x,y-12,x+w,y+12,t.i]);y+=hgt})}}
+let q=false,ms=0;function ask(){if(!q){q=true;requestAnimationFrame(draw)}}
+function draw(){q=false;if(!M)return;const t=performance.now(),r=devicePixelRatio||1,v=cur();
+  cx.setTransform(r,0,0,r,0,0);cx.globalAlpha=1;cx.fillStyle=C.bg;cx.fillRect(0,0,W,H);hits=[];boxes=[];tags=[];
+  const Q=render(cx,v,O.sem,true);drawSq();badges=[];if(rel&&O.dep){drawBadges(Q);drawTags(Q)}
+  if((O.lens||mDown)&&ptr){const[x,y]=ptr,w=und(v,x,y),R=Math.min(150,W*.36),k=Math.max(1.5,view.k*2.5);cx.save();cx.beginPath();cx.arc(x,y,R,0,7);cx.fillStyle=C.bg;cx.fill();cx.clip();
+    render(cx,{k,tx:x-w[0]*k,ty:y-w[1]*k,W,H,d:0},true,false);cx.restore();cx.beginPath();cx.arc(x,y,R,0,7);cx.strokeStyle=C.ink;cx.lineWidth=3;cx.stroke()}
+  ms=ms?ms*.8+(performance.now()-t)*.2:performance.now()-t;$('stat').textContent=`${Math.round(view.k*100)}% · ${ms.toFixed(1)} ms a frame`;
+  if(O.over){overview(r);const b=dbox(),p=view,all=b[0]*p.k+p.tx>-2&&b[1]*p.k+p.ty>-2&&b[2]*p.k+p.tx<W+2&&b[3]*p.k+p.ty<H+2;ov.style.visibility=all?'hidden':''}}
+function overview(r){const[x0,y0,x1,y1]=M.box,mw=Math.min(230,W*.36),k=Math.min(mw/(x1-x0),170/(y1-y0)),w=(x1-x0)*k,h=(y1-y0)*k;
+  if(!ovBase||ovBase.w!=w){ov.width=w*r;ov.height=h*r;ov.style.width=w+'px';ov.style.height=h+'px';const b=ovBase=document.createElement('canvas');b.w=w;b.width=ov.width;b.height=ov.height;const c=b.getContext('2d');c.scale(k*r,k*r);c.translate(-x0,-y0);
+    for(const s of M.subs){c.fillStyle=s.kids?C.box:C.box2;c.strokeStyle=C.line;c.lineWidth=.8/k;c.fillStyle=s.col;c.fillRect(s.X,s.Y,s.WW,s.HH);c.globalAlpha=1;c.strokeRect(s.X,s.Y,s.WW,s.HH)}
+    c.fillStyle=C.soft;for(const n of M.nodes)if(n.pri==3||!M.subs.length&&n.type!='cloud'){const z=Math.min((n.pri==3?4:2)/k,40*n.z);c.fillRect(n.X-z/2,n.Y-z/2,z,z)}}
+  ox.setTransform(1,0,0,1,0,0);ox.clearRect(0,0,ov.width,ov.height);ox.drawImage(ovBase,0,0);ox.setTransform(k*r,0,0,k*r,-x0*k*r,-y0*k*r);
+  if(rel&&O.dep)rel.forEach((e,i)=>{const n=M.nodes[i];ox.fillStyle=colr(e);ox.beginPath();ox.arc(n.X,n.Y,(e.d?3:4)/k,0,7);ox.fill()});
+  const a=und({...view,d:0},0,0),b=und({...view,d:0},W,H);ox.strokeStyle=C.ink;ox.lineWidth=2/k;const p=1/k,X=Math.max(a[0],x0+p),Y=Math.max(a[1],y0+p);ox.strokeRect(X,Y,Math.min(b[0],x1-p)-X,Math.min(b[1],y1-p)-Y);ov.k=k}
+// the trail: shown once a submodel has been clicked in, until Fit, Escape or a click outside
+let here=-1;function trail(i){here=i;const ch=i<0?[]:anc(i).reverse(),el=$('where');el.hidden=i<0;
+  el.replaceChildren(...(i<0?[]:[-1,...ch]).flatMap((k,n)=>{const last=k==i,b=document.createElement('button');b.textContent=k<0?'Whole model':M.subs[k].label.replace(/_/g,' ');if(last)b.setAttribute('aria-current','location');b.onclick=()=>{if(k<0)fit();else{trail(k);frame(M.subs[k])}};
+    const g=document.createElement('i');g.textContent='›';g.setAttribute('aria-hidden','true');return n?[g,b]:[b]}))}
+
+/* ---------- moving ---------- */
+let fly=0;function to(x,y,k,now){user=true;const id=++fly,a=und({...view,d:0},W/2,H/2),k0=view.k,t0=performance.now();k=cl(k,.05,150);
+  const set=(X,Y,K)=>{view={k:K,tx:W/2-X*K,ty:H/2-Y*K};ask()};if(now||still.matches)return set(x,y,k);
+  const far=Math.hypot(x-a[0],y-a[1])*Math.min(k,k0)/Math.hypot(W,H),dip=cl((far-.4)*.35,0,.75),dur=cl(350+far*250,350,1100);
+  (function step(){if(id!=fly)return;const t=cl((performance.now()-t0)/dur,0,1),e=t*t*(3-2*t);set(a[0]+(x-a[0])*e,a[1]+(y-a[1])*e,Math.exp(Math.log(k0)*(1-e)+Math.log(k)*e)*(1-dip*Math.sin(Math.PI*e)));if(t<1)requestAnimationFrame(step)})()}
+function frame(s,now){to(s.X+s.WW/2,s.Y+s.HH/2,Math.min(W/(s.WW*1.06),H/(s.HH*1.14)),now)}
+const dbox=()=>M.box;
+function fit(now){trail(-1);const b=dbox(),w=b[2]-b[0],h=b[3]-b[1],k=Math.min((W-24)/w,(H-84)/h);to(b[0]+w/2,b[1]+h/2+24/k,k,now);user=false}
+function zoom(f,x=W/2,y=H/2){fly++;user=true;const v=cur(),w=und(v,x,y),k=cl(view.k*f,.05,150);let X=x,Y=y;if(v.d&&!(x==v.fx&&y==v.fy)){X=w[0]*view.k+view.tx;Y=w[1]*view.k+view.ty}view={k,tx:X-w[0]*k,ty:Y-w[1]*k};ask()}
+function step(k,d){O[k]=cl(O[k]+d,0,30);if(d<0)for(const e of[...ext])if(e.startsWith(k))ext.delete(e);trace();ask()}
+function trace(){rel=relArcs=null;links=[];if(sel<0){bar();return}rel=new Map([[sel,{d:0}]]);relArcs=new Map();
+  for(const[side,k,bit]of[['in','bi',1],['out','bo',2]]){const lv=new Map([[sel,0]]),f=[sel];
+    for(const p of f){const l=lv.get(p);if(l>=O[k]&&!ext.has(k+p))continue;for(const[z,a]of M.nodes[p][side]){
+      const from=bit==1?z:p,to=bit==1?p:z,key=from+'>'+to+':'+a;let e=relArcs.get(key);if(!e)links.push(e={from,to,a,bits:0,l:l+1}),relArcs.set(key,e);e.bits|=bit;e.l=Math.min(e.l,l+1);relArcs.set(a,e);
+      if(!lv.has(z)){lv.set(z,l+1);f.push(z)}}}
+    lv.forEach((l,p)=>{const e=rel.get(p)||{d:bit==1?-l:l};if(l){e.bits=(e.bits||0)|bit;if(l<Math.abs(e.d))e.d=bit==1?-l:l}
+      const more=M.nodes[p][side].filter(([z])=>!lv.has(z)).length;if(more)e[k]=more;else if(ext.has(k+p)&&l>=O[k])e[k]=-1;rel.set(p,e)})}
+  bar()}
+function bar(){const on=!!rel&&O.dep;$('bar').hidden=!on;if(!on)return;$('bn').textContent=M.nodes[sel].label;$('il').textContent=O.bi;$('ol').textContent=O.bo;let i=0,o=0,b=0,mi=false,mo=false;
+  rel.forEach(e=>{if(e.bits&1)i++;if(e.bits&2)o++;if(e.bits==3)b++;if(e.bi>0)mi=true;if(e.bo>0)mo=true});
+  $('ic').textContent=i+(i==1?' element':' elements');$('oc').textContent=o+(o==1?' element':' elements');$('im').disabled=!O.bi;$('om').disabled=!O.bo;$('ip').disabled=!mi;$('op').disabled=!mo;
+  $('loop').textContent=b?`${b} both ways: in a feedback loop`:''}
+const colr=r=>!r||r.d==0?C.ink:r.bits==3?C.ink:r.d<0?C.cause:C.effect;
+function select(i){sel=i;O.bi=O.bo=1;if(i>=0){const h=anc(M.nodes[i].sub).filter(a=>sq.has(a));if(h.length){h.forEach(a=>sq.delete(a));$('unsq').hidden=!sq.size;relay()}}ext.clear();trace();
+  if(trial&&i==trial.i){const s=(performance.now()-trial.t)/1000;done(s)}ask()}
+const goNode=i=>{const n=M.nodes[i];to(n.X,n.Y,Math.max(view.k,1.25*Math.max(1,O.px/FONT)/n.z))};
+
+/* ---------- pointer ---------- */
+const pts=new Map();let drag=null,pinch=0;
+const loc=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const hit=(x,y)=>{let b=-1,bd=1e9;for(const h of hits){const d=Math.hypot(x-h[0],y-h[1])-h[2];if(d<6&&d<bd){bd=d;b=h[3]}}return b};
+cv.addEventListener('pointerdown',e=>{cv.focus({preventScroll:true});const p=loc(e);ptr=p;pts.set(e.pointerId,p);cv.setPointerCapture(e.pointerId);fly++;
+  if(pts.size==2){const[a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null;return}
+  if(O.lens||mDown){ask();return}
+  if(O.fish){const v=cur();held=[v.fx,v.fy]}draw();
+  const tag=tags.find(t=>p[0]>t[0]&&p[0]<t[2]&&p[1]>t[1]&&p[1]<t[3]),bd=tag?null:onBadge(p),sb=tag||bd?null:onSq(p),n=tag||bd||sb?-1:hit(...p);drag={p0:p,p,tag,bd,sb,n,moved:false};if(n>=0&&M.nodes[n].type!='valve'){const N=M.nodes[n];drag.from=[N.x,N.y];const w=und(cur(),...p);drag.off=[N.x-w[0],N.y-w[1]]}});
+cv.addEventListener('pointermove',e=>{const p=loc(e);ptr=p;if(pts.has(e.pointerId))pts.set(e.pointerId,p);
+  if(pts.size==2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;return}
+  if(drag){if(!drag.moved&&Math.hypot(p[0]-drag.p0[0],p[1]-drag.p0[1])<4)return;drag.moved=true;
+    if(drag.from){const w=und(cur(),...p),n=M.nodes[drag.n];n.x=w[0]+drag.off[0];n.y=w[1]+drag.off[1];relay()}
+    else{user=true;view.tx+=p[0]-drag.p[0];view.ty+=p[1]-drag.p[1];cv.style.cursor='grabbing'}drag.p=p;ask();return}
+  cv.style.cursor=tags.some(t=>p[0]>t[0]&&p[0]<t[2]&&p[1]>t[1]&&p[1]<t[3])||onBadge(p)||onSq(p)||hit(...p)>=0||boxes.some(b=>b.shut&&p[0]>b.x0&&p[0]<b.x1&&p[1]>b.y0&&p[1]<b.y1)?'pointer':'grab';
+  if(O.fish&&O.fol||O.lens||mDown)ask()});
+const up=e=>{pts.delete(e.pointerId);pinch=0;const d=drag;drag=null;held=null;cv.style.cursor='grab';if(e.pointerType=='touch'&&!O.lens&&O.fish&&O.fol===false)ptr=null;if(!d){ask();return}
+  if(d.moved){if(d.from){undo.push([d.n,...d.from]);$('un').disabled=false;ovBase=null}ask();return}
+  if(e.type!='pointerup')return;const p=d.p0;
+  if(d.tag)return goNode(d.tag[4]);if(d.sb)return reduce(d.sb[2]);if(d.bd){const k=d.bd[3];ext.has(k)?ext.delete(k):ext.add(k);trace();ask();return}if(d.n>=0){trail(M.nodes[d.n].sub);return select(d.n)}
+  const inb=boxes.filter(b=>p[0]>b.x0&&p[0]<b.x1&&p[1]>b.y0&&p[1]<b.y1),shut=inb.find(b=>b.shut);
+  trail(inb.length?(shut||inb[inb.length-1]).i:-1);if(shut&&sq.has(shut.i))return reduce(shut.i);select(-1)};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerleave',()=>{if(!drag){ptr=null;ask()}});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-cl(e.deltaY*(e.deltaMode?16:1),-120,120)*.0018),...loc(e))},{passive:false});
+cv.addEventListener('keydown',e=>{const m={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key];if(m){view.tx+=m[0];view.ty+=m[1];user=true;ask()}else if(e.key=='+'||e.key=='=')zoom(1.25);else if(e.key=='-')zoom(.8);else if(e.key=='0')fit();else if(e.key=='Escape'){select(-1);trail(-1)}else if(sel>=0&&'[]{}'.includes(e.key))step('[{'.includes(e.key)?'bi':'bo','[]'.includes(e.key)?1:-1);else return;e.preventDefault()});
+const typing=e=>/^(INPUT|SELECT)$/.test(e.target.tagName)&&!/checkbox|range/.test(e.target.type);
+addEventListener('keydown',e=>{if(typing(e))return;if(e.key.toLowerCase()=='m'&&!e.ctrlKey&&!e.metaKey){mDown=true;ask()}if(e.key=='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('un').click()}});
+addEventListener('keyup',e=>{if(e.key.toLowerCase()=='m'){mDown=false;ask()}});addEventListener('blur',()=>{mDown=false;ask()});
+{let on=false;const mv=e=>{const r=ov.getBoundingClientRect();to(M.box[0]+(e.clientX-r.left)/ov.k,M.box[1]+(e.clientY-r.top)/ov.k,view.k,true)};ov.addEventListener('pointerdown',e=>{on=true;ov.setPointerCapture(e.pointerId);mv(e)});ov.addEventListener('pointermove',e=>on&&mv(e));for(const t of['pointerup','pointercancel'])ov.addEventListener(t,()=>on=false)}
+
+/* ---------- controls ---------- */
+const PRE=[['Plain zoom',{sem:0,dep:0,over:0,fish:0},'What the web version does now: everything scales together.'],
+['Semantic zoom, focus and overview',{sem:1,dep:1,over:1,fish:0},'Detail appears as you approach. Select an element to see what comes in (green, filled) and what goes out (red, open).'],
+['Fisheye',{sem:0,dep:1,over:0,fish:1},'The whole model stays in view and the part under the pointer swells. Try dragging a stock.'],
+['Fisheye with semantic zoom',{sem:1,dep:1,over:0,fish:1},'Closest to your first idea: submodels open under the pointer and close behind it.']];
+$('pre').append(...PRE.map(([t,o],i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{for(const k in o)O[k]=!!o[k];O.lens=false;sync();fit()};return b}));
+const FILL=[['box','Closed box, name only','Each submodel opens when the names inside it can be read.'],['sym','Symbols, no names','Everything is drawn at true scale. The names in a submodel all appear together, once they can be read.']];
+$('fills').append(...FILL.map(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{O.fill=k;O.sem=true;sync()};return b}));
+const same=o=>Object.keys(o).every(k=>!!O[k]==!!o[k])&&!O.lens;
+const nameOf=()=>{const p=PRE.find(p=>same(p[1]));return p?p[0]+(O.sem?`, ${FILL.find(f=>f[0]==O.fill)[1].toLowerCase()}`:''):'Mix: '+([['sem','semantic'],['dep','focus'],['over','overview'],['fish','fisheye'],['lens','magnifier']].filter(k=>O[k[0]]).map(k=>k[1]).join(', ')||'none')};
+function sync(){for(const k of['sem','dep','over','fish','lens','fol','late'])$(k).checked=O[k];$('str').value=O.str;$('px').value=O.px;$('hue').value=O.hue;paint();$('pxl').textContent=`Names from ${O.px} px`;bar();ov.style.display=O.over?'':'none';FILL.forEach((f,i)=>{const on=O.sem&&O.fill==f[0];$('fills').children[i].setAttribute('aria-pressed',on);if(on)$('fnote').textContent=f[2]});if(!O.sem)$('fnote').textContent='Off: plain zoom shrinks the names with everything else.';let n='Your own mix.';PRE.forEach((p,i)=>{const s=same(p[1]);$('pre').children[i].setAttribute('aria-pressed',s);if(s)n=p[2]});$('note').textContent=n;ms=0;ask()}
+for(const k of['sem','dep','over','fish','lens','fol','late'])$(k).onchange=e=>{O[k]=e.target.checked;sync()};
+$('hue').onchange=e=>{O.hue=e.target.value;sync()};
+$('px').oninput=e=>{O.px=+e.target.value;sync()};
+$('str').oninput=e=>{O.str=+e.target.value;ask()};
+for(const[b,k,d]of[['im','bi',-1],['ip','bi',1],['om','bo',-1],['op','bo',1]])$(b).onclick=()=>step(k,d);$('bx').onclick=()=>select(-1);
+$('zi').onclick=()=>zoom(1.25);$('zo').onclick=()=>zoom(.8);$('zf').onclick=()=>fit();
+$('un').onclick=()=>{const u=undo.pop();if(!u)return;const n=M.nodes[u[0]];n.x=u[1];n.y=u[2];relay();ovBase=null;$('un').disabled=!undo.length;ask()};
+const full=n=>n.label+(n.sub>=0?` (${path(n)})`:'');
+$('q').onchange=e=>{const t=e.target.value.trim().toLowerCase();if(!t)return;const n=M.nodes.find(n=>full(n).toLowerCase()==t)||M.nodes.find(n=>n.label.toLowerCase().includes(t));if(n){select(n.i);trail(n.sub);goNode(n.i)}else $('q').select()};
+$('q').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('q').onchange({target:$('q')})}};
+const res={};
+$('go').onclick=()=>{if(trial){trial=null;$('ask').textContent='';$('go').textContent='Give me something to find';$('q').disabled=false;return}
+  const c=M.nodes.filter(n=>n.label&&n.pri>0),n=c[Math.floor(Math.random()*c.length)];select(-1);fit(true);trial={i:n.i,t:performance.now()};$('ask').textContent=`Click “${n.label}”${n.sub>=0?', in '+path(n):''}`;$('go').textContent='Give up';$('q').disabled=true};
+function done(s){trial=null;$('go').textContent='Another one';$('q').disabled=false;$('ask').textContent=`Found in ${s.toFixed(1)} s`;(res[nameOf()]??=[]).push(s);
+  $('log').replaceChildren(...Object.entries(res).map(([k,a])=>{const l=document.createElement('li'),x=document.createElement('span'),y=document.createElement('span');x.textContent=k;y.textContent=`${(a.reduce((p,c)=>p+c)/a.length).toFixed(1)} s, ${a.length} ${a.length>1?'tries':'try'}`;l.append(x,y);return l}))}
+function load(k){if(trial)$('go').click();$('ask').textContent='';sq.clear();M=finish({coral,nest:nested,big}[k]());paint();relay();$('sqm').textContent='';$('unsq').hidden=true;$('mod').value=k;sel=-1;ext.clear();trace();undo=[];$('un').disabled=true;ovBase=null;
+  $('about').textContent=`${M.nodes.length} elements, ${M.arcs.length} arcs, ${M.subs.length||'no'} submodels. `+(k=='coral'?'The coral example from the Simile repository.':'Invented for this test; it means nothing ecologically.');
+  $('names').replaceChildren(...M.nodes.filter(n=>n.label).map(n=>{const o=document.createElement('option');o.value=full(n);return o}));fit(true)}
+$('mod').onchange=e=>load(e.target.value);
+const ro=new ResizeObserver(()=>{const r=devicePixelRatio||1,b=$('stage').getBoundingClientRect();const w=b.width,h=b.height;if(!w||!h)return;const dx=(w-W)/2,dy=(h-H)/2;W=w;H=h;cv.width=w*r;cv.height=h*r;ovBase=null;if(!M)return;if(!user)fit(true);else{view.tx+=dx;view.ty+=dy}draw()});
+const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+function start(d){theme();if(d&&d.O)Object.assign(O,d.O);if(!FILL.some(f=>f[0]==O.fill))O.fill='sym';load(d&&['coral','nest','big'].includes(d.m)?d.m:'big');sync();ro.observe($('stage'));document.fonts?.ready.then(ask)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({O,m:$('mod').value}));hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>

@@ -212,6 +212,17 @@
     },
   };
 
+  /** Names shown when readable, as in the app (the fixture turns it off). */
+  function readable(t) {
+    Object.assign(t.inst.options, { namePixels: 8, placeNamePixels: 11, placeNameFit: 8.5 });
+    t.inst._applyView();
+  }
+  /** The view at zoom k, its origin where it is. */
+  function zoom(t, k) {
+    t.inst._view.k = k;
+    t.inst._applyView();
+  }
+
   function round(v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v; }
 
   // ---- the tests ------------------------------------------------------------
@@ -569,6 +580,77 @@
       },
     },
     {
+      name: 'names: all or none, when readable',
+      guards: 'the names drawn at one scale show together, once they would be 8px tall on screen; a submodel at half scale reaches it at twice the zoom (step 1)',
+      run: function (t) {
+        var s = t.submodel(50, 60, 300, 260, 'farm');
+        var a = t.place('variable', 120, 140, 'yield');
+        var b = t.place('variable', 200, 180, 'rain');
+        var c = t.place('stock', 400, 140, 'wealth');
+        t.d._setScale(s, 0.5);
+        t.inst._render();
+        readable(t);
+        function shows(id) {
+          var el = t.inst._svg.querySelector('text[data-label-for="' + id + '"]');
+          return !!el && getComputedStyle(el).visibility !== 'hidden';
+        }
+        // Top level 7.5 × k, inside 3.75 × k.
+        [[0.9, false, false], [1.2, true, false], [2.2, true, true]].forEach(function (z) {
+          zoom(t, z[0]);
+          t.equal(shows(c), z[1], 'at zoom ' + z[0] + ', top-level name shows');
+          t.equal(shows(a), z[2], 'at zoom ' + z[0] + ', yield shows');
+          t.equal(shows(b), z[2], 'at zoom ' + z[0] + ', rain shows (with yield)');
+        });
+      },
+    },
+    {
+      name: 'submodel name held readable inside',
+      guards: 'below 11px on screen a submodel name is held at 11px inside its box, top left; above it, its true size above the box; too narrow a box, hidden (step 1)',
+      run: function (t) {
+        var s = t.submodel(50, 60, 250, 200, 'farmer');
+        var n = t.submodel(400, 60, 420, 80, 'a_very_long_submodel_name');
+        readable(t);
+        var text = t.inst._svg.querySelector('text[data-label-for="' + s + '"]');
+        var narrow = t.inst._svg.querySelector('text[data-label-for="' + n + '"]');
+        zoom(t, 2);                                  // 15px: true size, above
+        var box = text.getBBox();
+        t.near(box.x, 50, 'true size: left edge', 1);
+        t.check(box.y + box.height <= 61, 'true size: bottom ' + round(box.y + box.height) + ' is above the top edge, 60');
+        zoom(t, 1);                                  // 7.5px: held at 11, inside
+        var held = t.inst._svg.querySelector('text[data-held-for="' + s + '"]');
+        if (!t.check(!!held, 'held: a copy shown inside')) return;
+        box = held.getBBox();
+        t.near(box.x, 54, 'held: left edge, 4px in', 1.5);
+        t.check(box.y >= 60, 'held: top ' + round(box.y) + ' is inside, below 60');
+        t.near(parseFloat(held.style.fontSize), 11, 'held: 11px on screen at zoom 1', 0.01);
+        t.equal(getComputedStyle(text).visibility, 'hidden', 'held: the name itself hidden, where it was');
+        t.equal(getComputedStyle(narrow).visibility, 'hidden', 'held: a name too long for its box is hidden');
+        t.check(!t.inst._svg.querySelector('text[data-held-for="' + n + '"]'), 'held: and has no copy');
+        zoom(t, 2);
+        t.check(!t.inst._svg.querySelector('text[data-held-for="' + s + '"]'), 'true size again: the copy gone');
+      },
+    },
+    {
+      name: 'fit twice gives the same view',
+      guards: 'Fit does not depend on the zoom it starts from, though names show and hide with it (step 1)',
+      run: function (t) {
+        var s = t.submodel(50, 60, 300, 260, 'farm');
+        t.place('variable', 120, 140, 'yield_of_the_main_crop_per_hectare');
+        t.place('stock', 400, 140, 'wealth');
+        t.d._setScale(s, 0.3);
+        t.inst._render();
+        readable(t);
+        var views = [0.2, 6].map(function (k) {
+          zoom(t, k);
+          t.inst._fit(true);             // the view bar's Fit
+          return Object.assign({}, t.inst._view);
+        });
+        ['x', 'y', 'k'].forEach(function (f) {
+          t.near(views[1][f], views[0][f], 'fit from zoom 6 against from 0.2: ' + f, 0.001);
+        });
+      },
+    },
+    {
       name: 'resize by an edge',
       guards: 'dragging a submodel\'s right edge resizes it, as one undoable step',
       run: function (t) {
@@ -649,7 +731,12 @@
     stage.innerHTML = '';
     Sienna.userData.set(PATH, emptyModel());
     var el = $('<div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;">').appendTo(stage);
-    return Sienna.widgetRegistry.embed(el, 'diagram', { ref: PATH, tools: 'all' }).then(function (inst) {
+    // Drawn at a true 1:1, where every name is below the size at which names
+    // show (NOTE-diagram-navigation.md, step 1): that rule is off here, and
+    // the tests of it turn it on (`readable`).
+    return Sienna.widgetRegistry.embed(el, 'diagram', {
+      ref: PATH, tools: 'all', namePixels: 0, placeNamePixels: 0, placeNameFit: 0,
+    }).then(function (inst) {
       inst._view = { x: 0, y: 0, k: 1 };
       inst._userView = true;           // keep it there: no fitting to the content
       inst._fittedOnce = true;

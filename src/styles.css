@@ -36,6 +36,19 @@
   user-select: none;
 }
 
+/* Text measured and drawn to scale whatever the zoom: hinted text changes
+   its size by a pixel or two from one zoom to the next, which made Fit
+   depend on the zoom it started from (NOTE-diagram-navigation.md). */
+.slx-diagram-svg text {
+  text-rendering: geometricPrecision;
+}
+
+/* A submodel's name held readable inside its box (`_applyPlaceNames`): a copy,
+   not pressable, so a press there is the submodel's. */
+.slx-held-name {
+  pointer-events: none;
+}
+
 /* Scaled submodels: an element inside a submodel drawn smaller than its
    contents (Simile's own way of fitting a large model; Diagram.scaleOf) carries
    --k, its scale, and every line width and name below is multiplied by it, so

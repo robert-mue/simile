@@ -53,7 +53,23 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
      * be opened and edited by double-click.
      */
     tools: 'all',
+    /**
+     * Names show only when readable (NOTE-diagram-navigation.md, step 1): the
+     * names in a submodel show together or not at all, when they would be at
+     * least this many pixels tall on screen. Display only.
+     */
+    namePixels: 8,
+    /**
+     * A submodel's name is a place name, so it stays readable longer: below
+     * this size on screen it is held at it, inside the box, top left...
+     */
+    placeNamePixels: 11,
+    /** ...or smaller, down to this, to fit the box's width; below, hidden. */
+    placeNameFit: 8.5,
   },
+
+  // A name's size in world units at scale 1: `.slx-label` in styles.css.
+  _NAME_SIZE: 7.5,
 
   // Layers, painted in this order (SVG has no z-index).
   _LAYERS: ['bodies', 'arcs', 'nodes', 'labels', 'overlay'],
@@ -585,6 +601,90 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
   _applyView() {
     const v = this._view;
     this._root.setAttribute('transform', `translate(${v.x},${v.y}) scale(${v.k})`);
+    this._applyNames();
+  },
+
+  /**
+   * Names for the zoom (NOTE-diagram-navigation.md, step 1). The names drawn
+   * at one scale (`data-name-scale`: every name in a submodel shares its
+   * scale) show together or not at all: hidden while they would be less than
+   * `namePixels` tall on screen. Hidden with `visibility`, never `display`,
+   * since Fit measures the drawing with getBBox and must not depend on the
+   * zoom it starts from; a hidden name is not pressable either.
+   */
+  _applyNames() {
+    if (!this._layer) return;
+    // Only the names of a scale whose answer changed are written: on a large
+    // model a change to every name, or to a stylesheet they all match, costs
+    // as much again as the zoom itself.
+    (this._nameScales || new Map()).forEach((names, s) => {
+      const hidden = this._nameHidden(Number(s));
+      if (names.hidden === hidden) return;
+      names.hidden = hidden;
+      names.forEach((t) => { t.style.visibility = hidden ? 'hidden' : ''; });
+    });
+    this._applyPlaceNames();
+  },
+
+  /** Whether names drawn at scale `s` are too small to read at this zoom. */
+  _nameHidden(s) {
+    return this._NAME_SIZE * s * this._view.k < this.options.namePixels;
+  },
+
+  /**
+   * Submodel names are the place names. At their true size while that is at
+   * least `placeNamePixels` on screen, above the box as always; smaller, held
+   * at that size (down to `placeNameFit` to fit the box) INSIDE the box, top
+   * left, where held large they do not run into the neighbours; hidden if
+   * even that does not fit. Held, what shows is a copy in the overlay
+   * (`__held`); the name itself stays where it is, hidden, so the drawing's
+   * extent, which Fit measures, is the same at every zoom. Only what changed
+   * is written.
+   */
+  _applyPlaceNames() {
+    const z = this._view.k;
+    const o = this.options;
+    const N = this._NAME_SIZE;
+    const names = Array.from(this._layer.labels.querySelectorAll('.slx-submodel-label'))
+      .filter((t) => t.__place);
+    // Each one's width per pixel of font size, measured once, at its true size,
+    // all before anything is written: measuring after a write lays out again.
+    names.forEach((t) => {
+      if (t.__per || !t.getComputedTextLength) return;
+      const w = t.getComputedTextLength();
+      if (w > 0) t.__per = w / (N * t.__place.k);
+    });
+    names.forEach((t) => {
+      const p = t.__place;
+      let size = N * p.k * z;                           // its true size on screen
+      let state = 'true';
+      if (size < o.placeNamePixels) {
+        const per = t.__per || 0.6 * String(t.textContent).length;
+        const room = p.w * z - 8;                       // 4px either side
+        size = Math.min(o.placeNamePixels, room / per);
+        state = (size >= o.placeNameFit && size * 1.4 + 4 <= p.h * z) ? 'held' : 'hidden';
+      }
+      const key = state === 'held' ? 'held' + size.toFixed(2) + '@' + z : state;
+      if (t.__state === key) return;
+      t.__state = key;
+      t.style.visibility = state === 'true' ? '' : 'hidden';
+      let h = t.__held;
+      if (state !== 'held') {
+        if (h) { h.remove(); t.__held = null; }
+        return;
+      }
+      if (!h || !h.isConnected) {
+        h = t.__held = this._text(0, 0, t.textContent, t.getAttribute('class') + ' slx-held-name');
+        h.setAttribute('data-held-for', t.getAttribute('data-label-for'));
+        this._layer.overlay.appendChild(h);
+      }
+      h.style.fontSize = (size / z) + 'px';
+      h.setAttribute('x', p.left + 4 / z);
+      h.setAttribute('y', p.top + (size + 3) / z);
+    });
+    // A copy whose name has gone (its box redrawn alone, by a resize).
+    const live = new Set(names.map((t) => t.__held).filter(Boolean));
+    this._layer.overlay.querySelectorAll('.slx-held-name').forEach((h) => { if (!live.has(h)) h.remove(); });
   },
 
   /** Screen point -> world coordinates (the inverse of the root transform). */
@@ -656,6 +756,7 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     if (this._ghost) { this._ghost.stale = true; return; }
     const d = this._diagram();
     this._LAYERS.forEach((n) => { this._layer[n].textContent = ''; });
+    this._nameScales = new Map();             // scale -> the names drawn at it
     if (!d) {
       this._layer.labels.appendChild(
         this._text(20, 30, 'No model at ' + (this._bound() ? this._ref() : this.options.path), 'slx-empty')
@@ -668,6 +769,13 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
 
   /** The drawing itself: one pass that only reads, so memoised (`Diagram.memo`). */
   _draw(d) {
+    this._drawing = true;
+    try { this._drawAll(d); } finally { this._drawing = false; }
+    this._applyNames();
+    this._fitOnce();
+  },
+
+  _drawAll(d) {
     const model = d.model();
     this._index = this._arcIndex(model);
 
@@ -684,7 +792,9 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     d.allPorts().forEach((p) => { if (!d.isHidden(p.boundary)) this._renderPort(d, p); });
 
     this._drawRings(d);
+  },
 
+  _fitOnce() {
     // Frame the model ONCE, when content it did not draw itself first arrives —
     // a model opened, imported or restored. Never re-frame after an edit:
     // adding or moving an element changes the bounding box, and a view that
@@ -778,8 +888,15 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     // 2026-10-20): inside, it took room from the contents and sat in the way
     // of the top edge's resize zone.
     if (sub.label) {
-      this._placeLabel(d, id, sub.label, b.cx - b.w / 2, b.cy - b.h / 2 - 4 * k,
+      const t = this._placeLabel(d, id, sub.label, b.cx - b.w / 2, b.cy - b.h / 2 - 4 * k,
         'slx-label slx-submodel-label', k);         // anchored at its start: styles.css
+      // What `_applyPlaceNames` needs to hold it at a readable size inside.
+      t.__place = {
+        k, x: t.getAttribute('x'), y: t.getAttribute('y'),
+        left: b.cx - b.w / 2, top: b.cy - b.h / 2, w: b.w, h: b.h,
+      };
+      // Drawn outside a full redraw (a resize redraws its box alone).
+      if (!this._drawing) this._applyPlaceNames();
     }
   },
 
@@ -1216,6 +1333,22 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     const t = this._text(ax + (off.dx || 0), ay + (off.dy || 0), text, full);
     t.setAttribute('data-label-for', id);
     this._scaled(t, k);
+    // Element and role names show or hide by their scale (`_applyNames`);
+    // a submodel's name has its own rule.
+    if (!/slx-submodel-label/.test(full)) {
+      t.setAttribute('data-name-scale', String(k));
+      if (this._nameScales) {
+        let names = this._nameScales.get(String(k));
+        if (!names) {
+          names = [];
+          names.hidden = false;
+          this._nameScales.set(String(k), names);
+        }
+        names.push(t);
+        // Drawn outside a full redraw: shown or hidden as the others are.
+        if (!this._drawing && names.hidden) t.style.visibility = 'hidden';
+      }
+    }
     t.__drawnOff = off;                           // what a label drag moves it from
     t.addEventListener('pointerdown', (e) => this._beginLabelDrag(e, d, id, off));
     this._layer.labels.appendChild(t);
@@ -1989,7 +2122,8 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
       const wrap = this._el('g', { class: 'slx-ghost-carried' });
       Array.from(layer.children).forEach((el) => {
         const id = el.getAttribute('data-id') || el.getAttribute('data-label-for')
-          || el.getAttribute('data-ring-for') || el.getAttribute('data-port');
+          || el.getAttribute('data-ring-for') || el.getAttribute('data-port')
+          || el.getAttribute('data-held-for');
         if (!id) return;
         if (rigid.has(id)) wrap.appendChild(el);
         else if (sliding.has(id)) slid.push({ el, id });
