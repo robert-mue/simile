@@ -4,7 +4,23 @@
 all three of the old Simile tutorials, and turned up the next big idea —
 embedded-widget pages. Brought up to date 2026-11-16.
 
-**STATE 2026-12-19: everything committed and pushed in simile and models_from_others,
+**STATE 2026-12-30: everything committed and pushed.** NEW WORK: finding your way
+round a large diagram (Robert, from a prototype he made with Claude in chat;
+**`NOTE-diagram-navigation.md`**, prototype in `prototypes/`). Aim: GENERIC, any complex
+model shown without intimidating (nkometou is only the test case). Built in order, one
+commit a step, each with editor tests:
+- step 1 names all or none when readable (d85b643); step 2 influences only when both
+  ends are named and one is in view, "all influences" toggle, ports go with them
+  (f159c47); step 3 submodel colours by kind and depth, Simile's fill_colour kept but
+  not drawn, app colour = `layout.colour`; ports a third the size (f0f7055).
+- NEXT: step 4, links of the selected element (green in / red out, levels, badges,
+  edge tags; spec in the note; nothing written yet). Robert ALSO asked (2026-12-30)
+  for step 7 now: the OVERVIEW INSET, whole model in a corner with a draggable
+  rectangle for the view. Then steps 5 (reduce) and 6 (trail).
+- Headless checks used: editor.py, two-views.py, test-pages.py, bends.py,
+  roundtrip.py; nkometou via ?open= from a temporary copy in the repo root (deleted).
+
+**Earlier, 2026-12-19: everything committed and pushed in simile and models_from_others,
 both trees clean; no release since 2026-11-23. Nothing new in either since 2026-12-18.**
 The whole session of 2026-12-09 to 19 (GoMe_allin1, MIMES, Stella) as a PDF, outside the
 repositories: `~/Documents/claude-sessions/simile-session-2026-12-09-to-19.pdf` (private).
