@@ -277,8 +277,12 @@
               + 'in. The box and where things are in it stay as they are. A '
               + 'submodel inside this one keeps its own contents\' size, as far '
               + 'as it can.' },
-        { name: 'fill', label: 'Background shade', type: 'colour', layout: 'fill', tab: 'Styling',
-          help: 'Clear it for the standard shade, which deepens with nesting.' },
+        // A colour chosen here is `layout.colour`. `layout.fill` is the one
+        // Simile's file gave, kept for the way back and never drawn (Robert,
+        // 2026-12-29: NOTE-diagram-navigation.md, step 3).
+        { name: 'colour', label: 'Background colour', type: 'colour', layout: 'colour', tab: 'Styling',
+          help: 'Clear it for the standard colour, which shows the kind of '
+              + 'submodel and deepens with nesting.' },
         { name: 'hide', label: 'Hide contents', type: 'boolean', layout: 'hide', tab: 'Styling',
           help: 'Draw it as a closed box. Nothing is changed in the model.' },
 
@@ -842,6 +846,23 @@
           // As many as the data has records: a deck, but a short one, so it
           // is not mistaken for a fixed array.
           records: { decoration: 'stack', layers: 2, step: 5 },
+        },
+        // Background: hue for kind, lightness for depth (NOTE-diagram-navigation.md,
+        // step 3), as CSS oklch(L C H): at depth n (levels in, up to
+        // `maxDepth`), L = l - depthStep * n and C = c + dc * n. An
+        // association or satellite (inferred: it has a role) is violet
+        // whatever its kind; nothing else is inherited, so a single submodel
+        // inside a population is grey. Green and red are left for showing an
+        // element's links. The kind's decoration above stays: colour supports
+        // it, never the only sign (colour-blindness, printing in black).
+        colours: {
+          depthStep: 0.028,
+          maxDepth: 5,
+          single:             { l: 0.985, c: 0.005, dc: 0,     h: 150 },
+          'fixed-membership': { l: 0.955, c: 0.045, dc: 0.006, h: 240 },
+          records:            { l: 0.955, c: 0.045, dc: 0.006, h: 240 },
+          population:         { l: 0.955, c: 0.065, dc: 0.006, h: 80 },
+          association:        { l: 0.955, c: 0.052, dc: 0.006, h: 310 },
         },
       },
     },

@@ -1286,7 +1286,8 @@
     if (props.comment) out.push('comment' + sep + atom(props.comment));
     if (props.eqnUnits) out.push('eqn_units' + sep + atom(props.eqnUnits));
     if (props.index0) out.push('index0' + sep + atom(props.index0));
-    if (g && g.fill) out.push('fill_colour' + sep + atom(g.fill));
+    // A colour chosen in the app, else the one Simile's file gave (kept, never drawn).
+    if (g && (g.colour || g.fill)) out.push('fill_colour' + sep + atom(g.colour || g.fill));
     var types = String(props.enumTypes || '').split('\n').map(function (line) {
       var at = line.indexOf(':');
       if (at < 1) return '';

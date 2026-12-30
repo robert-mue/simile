@@ -131,6 +131,22 @@ This replaces the pale blue in `_submodelFill`. Each level in is a step darker.
   - Not worth more effort now: styling is likely to be separated from the model
     specification later (not yet addressed).
 
+**Built 2026-12-30.** `_submodelFill` in diagram.js, the values in the
+schema's `style.submodel.colours`. The dialog's Styling field is now
+**Background colour** (`layout.colour`); the exporter writes `colour`, else
+`fill`, as `fill_colour`. Checked: the catalogue's round trip is unchanged
+(65 of 72 identical, as before), and nkometou has exactly the counts given
+under Tests (1 amber, `household`; 65 grey; 25 blue; 8 violet). A colour
+chosen in the app comes back from Simile's format as `fill`, so it is not
+drawn after a round trip through a `.pl` file: accepted until styling is
+separated from the model specification.
+
+**Ports a third of the size** (Robert, 2026-12-30): a dot of radius 5/3
+(`_PORT_R`) over an invisible circle of the old radius, 5 (`_PORT_HIT`), that
+takes the press, so a port is as easy to grab as before. A port is now a
+group (`.slx-port-handle`, carrying `data-port`) moved by a transform
+(`_movePort`).
+
 ### 4. Links of the selected element
 
 Selecting one element shows what influences it and what it influences.

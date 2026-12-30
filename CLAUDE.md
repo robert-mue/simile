@@ -231,7 +231,11 @@ footing (`src/widgets/grid.js` is the first).
   submodel names held readable inside) is `_applyNames` in diagram.js;
   step 2 (influences, and ports only they use, drawn when the names at both
   ends show and one end is in view; the view bar's "all influences") is
-  `_applyInfluences`.
+  `_applyInfluences`; step 3 (submodel background: hue for kind, violet
+  for an association, darker per level in; Simile's `fill_colour` kept but
+  not drawn, a colour chosen in the app `layout.colour`) is `_submodelFill`,
+  its values the schema's `style.submodel.colours`. Ports are a third of
+  their old size, pressable at the old size (`_PORT_R`, `_PORT_HIT`).
 - `src/widgets/index.js` — the widget **manifest**. A widget's `src` is resolved
   relative to `index.html`, so use `src/widgets/<name>.js`. Each widget's
   `role` (`diagram`, `run-control`, `display`) decides which collection it

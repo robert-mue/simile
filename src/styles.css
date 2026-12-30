@@ -214,15 +214,20 @@ text.slx-incomplete {
 .slx-port {
   fill: #fff;
   stroke: #4a7fb5;
-  stroke-width: calc(0.9px * var(--k, 1));
+  stroke-width: calc(0.6px * var(--k, 1));
   cursor: default;
 }
 .slx-port-shared {
   fill: #4a7fb5;
 }
-.slx-port:hover {
+.slx-port-handle:hover .slx-port {
   stroke: #1f5fa0;
-  stroke-width: calc(2.5px * var(--k, 1));
+  stroke-width: calc(1.4px * var(--k, 1));
+}
+/* The press is taken by a circle the old size round the dot. */
+.slx-port-hit {
+  fill: transparent;
+  stroke: none;
 }
 .slx-port:active {
   cursor: default;

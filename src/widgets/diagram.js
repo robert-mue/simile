@@ -76,6 +76,10 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
   // A name's size in world units at scale 1: `.slx-label` in styles.css.
   _NAME_SIZE: 7.5,
 
+  // A port's radius, and the radius that takes a press, in world units.
+  _PORT_R: 5 / 3,
+  _PORT_HIT: 5,
+
   // Layers, painted in this order (SVG has no z-index).
   _LAYERS: ['bodies', 'arcs', 'nodes', 'labels', 'overlay'],
 
@@ -939,10 +943,9 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
 
     g.appendChild(this._el('rect', {
       x: b.cx - b.w / 2, y: b.cy - b.h / 2, width: b.w, height: b.h, rx: 8 * k,
-      // A pastel that deepens with nesting, so an inner submodel stands out
-      // from the one it is in (Robert, 2026-10-21). Inline: a stylesheet's
-      // `fill` would beat an attribute.
-      style: 'fill:' + this._submodelFill(d.ancestorsOf(id).length, (d.layout(id) || {}).fill),
+      // Hue for kind, deepening with nesting (`_submodelFill`). Inline: a
+      // stylesheet's `fill` would beat an attribute.
+      style: 'fill:' + this._submodelFill(d, id, sub),
     }));
     g.addEventListener('pointerdown', (e) => this._beginElementDrag(e, d, id));
     g.addEventListener('dblclick', () => this._openDialog(d, id));
@@ -966,15 +969,23 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
   },
 
   /**
-   * A submodel's background at a nesting depth (0 = top level): a pale blue,
-   * a step darker for each level in, stopping well short of dark so the
-   * contents stay easy to read however deep the nesting goes.
+   * A submodel's background (NOTE-diagram-navigation.md, step 3): a colour
+   * chosen for it in the app (`layout.colour`), else hue for its kind —
+   * violet for an association or satellite, whatever its kind — and a step
+   * darker for each level in, from the schema's `style.submodel.colours`.
+   * The colour Simile's file gave (`layout.fill`) is not drawn (Robert,
+   * 2026-12-29: their allocation was arbitrary).
    */
-  _submodelFill(depth, shade) {
-    // Its own Background shade, if it has one. White is how Simile says none.
-    if (shade && !/^(white|#ffffff)$/i.test(shade)) return shade;
-    const light = Math.max(80, 96 - depth * 5);
-    return `hsl(205, 70%, ${light}%)`;
+  _submodelFill(d, id, sub) {
+    const own = (d.layout(id) || {}).colour;
+    if (own) return own;
+    const spec = ((d.schema().style || {}).submodel || {}).colours;
+    if (!spec) return '#fcfcfa';
+    const key = Sienna.Diagram.isAssociation(d.model(), id) ? 'association' : sub.kind;
+    const c = spec[key] || spec.single;
+    const n = Math.min(spec.maxDepth, d.ancestorsOf(id).length);
+    const r = (v) => Math.round(v * 10000) / 10000;
+    return `oklch(${r(c.l - spec.depthStep * n)} ${r(c.c + c.dc * n)} ${c.h})`;
   },
 
   /**
@@ -1851,12 +1862,15 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     const ov = this._overrides();
     const pos = (ov && ov[port.key]) || port;
     const k = d.scaleOf(port.boundary);      // the scale its boundary is drawn at
-    const h = this._el('circle', {
-      class: 'slx-port' + (port.shared ? ' slx-port-shared' : ''),
-      cx: pos.x, cy: pos.y, r: 5 * k,
-      'data-port': port.key,
-    });
-    this._scaled(h, k);
+    // A dot a third of the old size (Robert, 2026-12-30: they crowded the
+    // boundaries), over an invisible circle of the old size that takes the
+    // press, so it is as easy to grab as it was. Moved as one (`_movePort`).
+    const h = this._el('g', { class: 'slx-port-handle', 'data-port': port.key });
+    h.appendChild(this._el('circle', { class: 'slx-port-hit', cx: 0, cy: 0, r: this._PORT_HIT * k }));
+    h.appendChild(this._scaled(this._el('circle', {
+      class: 'slx-port' + (port.shared ? ' slx-port-shared' : ''), cx: 0, cy: 0, r: this._PORT_R * k,
+    }), k));
+    this._movePort(h, pos.x, pos.y);
     const title = this._el('title');
     title.textContent = port.shared
       ? `shared exit of ${d.label(port.owner) || port.owner} (${port.arcs.length} arc${port.arcs.length > 1 ? 's' : ''})`
@@ -1870,6 +1884,11 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     if (byId && port.arcs.every((a) => byId.has(a))) {
       this._influencePorts.push({ el: h, arcs: port.arcs.map((a) => byId.get(a)), shown: true });
     }
+  },
+
+  /** A port's handle to (x, y). */
+  _movePort(h, x, y) {
+    h.setAttribute('transform', 'translate(' + x + ',' + y + ')');
   },
 
   _beginPortDrag(e, d, port) {
@@ -2255,7 +2274,7 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
     const handle = this._layer.overlay.querySelector('[data-port="' + port.key + '"]');
     return this._ghostStill(d, port.arcs || [], () => {
       const q = this._portDrag[port.key];
-      if (handle) { handle.setAttribute('cx', q.x); handle.setAttribute('cy', q.y); }
+      if (handle) this._movePort(handle, q.x, q.y);
     }, (p) => (p.port === port.key ? this._portDrag[port.key] : p));
   },
 
@@ -2375,7 +2394,7 @@ $.widget('sienna.diagram', $.sienna.widgetBase, {
       }
       portKeys.forEach((k, i) => {
         const q = moves[k];
-        if (q && handles[i]) { handles[i].setAttribute('cx', q.x); handles[i].setAttribute('cy', q.y); }
+        if (q && handles[i]) this._movePort(handles[i], q.x, q.y);
       });
       this._ghostArcsDraw(arcs,
         (k) => (k === id ? d.box(id, moves) : boxes[k] || (boxes[k] = Sienna.Diagram.memo(() => d.box(k)))),

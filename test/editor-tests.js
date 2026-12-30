@@ -404,7 +404,7 @@
     },
     {
       name: 'the submodel dialog',
-      guards: 'tabs as in Simile\'s dialog; Relative scale changes drawn size and nothing else, a nested submodel keeps its contents\' size; shade, Hide contents and notes are kept, and one undo takes it all back',
+      guards: 'tabs as in Simile\'s dialog; Relative scale changes drawn size and nothing else, a nested submodel keeps its contents\' size; a colour chosen, Hide contents and notes are kept, and one undo takes it all back',
       run: function (t) {
         var outer = t.submodel(100, 40, 460, 230, 'patch');
         var inner = t.submodel(270, 90, 420, 200, 'plot');
@@ -432,7 +432,7 @@
         field('kind').value = 'single';
         field('kind').dispatchEvent(new Event('change', { bubbles: true }));
         field('scale').value = '0.5';
-        field('fill').value = '#ffcc00';
+        field('colour').value = '#ffcc00';
         field('comment').value = 'where the soil is\nand what it does';
         field('timeBase').value = '2';
         dlg.querySelector('[data-act=ok]').click();
@@ -442,18 +442,18 @@
         t.near((t.box(a).l + t.box(a).r) / 2, (before.a.l + before.a.r) / 2, 'position kept');
         t.near(t.box(inner).r, before.inner.r, 'inner box kept');
         t.near(t.d.contentScale(inner), innerK, 'inner contents keep their size');
-        t.equal(t.model().layout[outer].fill, '#ffcc00', 'shade');
+        t.equal(t.model().layout[outer].colour, '#ffcc00', 'colour chosen');
         t.equal(t.model().submodels[outer].props.comment, 'where the soil is\nand what it does', 'comment');
         t.inst._render();
         var rect = t.inst._svg.querySelector('.slx-submodel[data-id="' + outer + '"] rect');
-        t.check(/255, 204, 0|ffcc00/i.test(rect.getAttribute('style')), 'shade not drawn: ' + rect.getAttribute('style'));
+        t.check(/255, 204, 0|ffcc00/i.test(rect.getAttribute('style')), 'colour chosen not drawn: ' + rect.getAttribute('style'));
 
         // Survives a trip through Simile's format.
         var back = Sienna.importSimile.read(Sienna.exportSimile.prolog(t.model())).model;
         var sub = Object.keys(back.submodels).filter(function (k) { return back.submodels[k].label === 'patch'; })[0];
         t.equal(back.submodels[sub].props.comment, 'where the soil is\nand what it does', 'comment round trip');
         t.equal(back.submodels[sub].props.timeBase, '2', 'time step index round trip');
-        t.equal(back.layout[sub].fill, '#ffcc00', 'shade round trip');
+        t.equal(back.layout[sub].fill, '#ffcc00', 'colour exported as Simile\'s fill_colour');
 
         // Hide contents: a closed box, the arc gone with what is inside it.
         t.inst._openDialog(t.d, inner);
@@ -694,6 +694,44 @@
         t.inst._sel = [];
         t.inst._showSelection(t.d);
         t.check(!shows(ab), 'deselected: hidden again');
+      },
+    },
+    {
+      name: 'submodel colours: hue for kind, lightness for depth',
+      guards: 'a submodel is coloured by its kind and darker for each level in; an association violet, and back when its role goes; nothing inherited; the colour Simile\'s file gave not drawn, one chosen in the app drawn (step 3)',
+      run: function (t) {
+        var a = t.submodel(40, 40, 200, 200, 'farm');
+        var b = t.submodel(60, 70, 180, 180, 'field');
+        var c = t.submodel(300, 40, 460, 200, 'crop');
+        var P = PATH;
+        function fill(id) {
+          var r = t.inst._svg.querySelector('.slx-submodel[data-id="' + id + '"] > rect:not([class])');
+          return r ? r.style.fill : '';
+        }
+        function hue(id) { var m = /oklch\(\S+ \S+ (\S+)\)/.exec(fill(id)); return m ? +m[1] : null; }
+        function light(id) { var m = /oklch\((\S+) /.exec(fill(id)); return m ? +m[1] : null; }
+        t.inst._render();
+        t.equal(hue(a), 150, 'single: grey (hue 150)');
+        t.check(light(b) < light(a), 'one level in is darker: ' + light(b) + ' against ' + light(a));
+        t.d.addRole(a, c, { label: 'farm' });
+        t.inst._render();
+        t.equal(hue(c), 310, 'with a role: violet');
+        var role = Object.keys(t.model().arcs).filter(function (k) { return t.model().arcs[k].type === 'role'; })[0];
+        t.d.remove([role]);
+        t.inst._render();
+        t.equal(hue(c), 150, 'its role gone: grey again');
+        Sienna.userData.set(P + '/submodels/' + a + '/kind', 'population');
+        Sienna.userData.set(P + '/submodels/' + c + '/kind', 'fixed-membership');
+        t.inst._render();
+        t.equal(hue(a), 80, 'population: amber (hue 80)');
+        t.equal(hue(c), 240, 'fixed membership: blue (hue 240)');
+        t.equal(hue(b), 150, 'a single submodel in a population: grey, nothing inherited');
+        Sienna.userData.set(P + '/layout/' + c + '/fill', '#ff0000');
+        t.inst._render();
+        t.equal(hue(c), 240, 'Simile\'s fill_colour not drawn');
+        Sienna.userData.set(P + '/layout/' + c + '/colour', '#00aa00');
+        t.inst._render();
+        t.check(/0, 170, 0|00aa00/i.test(fill(c)), 'a colour chosen in the app drawn: ' + fill(c));
       },
     },
     {
